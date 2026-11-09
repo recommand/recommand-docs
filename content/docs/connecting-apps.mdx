@@ -1,0 +1,189 @@
+---
+title: Connecting Apps with OAuth
+description: Let users connect your app to their Recommand teams with OAuth 2.1, so it acts with the permissions they choose instead of an API key they copy.
+---
+
+This guide explains how an app connects to the Recommand Peppol API on behalf of a Recommand user. The user signs in to Recommand, picks the teams and permissions your app gets, and can disconnect it again at any time. Your app never sees their password or an API key.
+
+Recommand follows [OAuth 2.1](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-17) with the authorization code flow and PKCE ([RFC 7636, section 4](https://www.rfc-editor.org/rfc/rfc7636#section-4)). Most OAuth client libraries handle the steps below for you once they know where to start.
+
+<Callout type="info" title="Your own scripts">
+  For a script or server that only works with your own team, an [API key](/docs/authentication#api-key-authentication) is simpler. OAuth is for apps that other people connect to their teams, and for tools that act as a signed-in user.
+</Callout>
+
+## Discovery
+
+The authorization server describes itself at:
+
+```
+https://app.recommand.eu/.well-known/oauth-authorization-server
+```
+
+That document ([RFC 8414, section 3](https://www.rfc-editor.org/rfc/rfc8414#section-3)) lists the endpoints below, the supported grant types and the permissions an app can ask for. The API itself is described as a protected resource at `https://app.recommand.eu/.well-known/oauth-protected-resource/api` ([RFC 9728, section 3](https://www.rfc-editor.org/rfc/rfc9728#section-3)), and a request without credentials gets a `WWW-Authenticate` header pointing there, so a client can start from a single `401`.
+
+## Registering your app
+
+Your app needs a client ID. There are two ways to get one, and neither involves a secret: every app is a public client and proves itself with PKCE instead.
+
+### A client ID metadata document
+
+Host a JSON document at an `https` URL of your own, and use that URL as your client ID ([Client ID Metadata Document](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-03)):
+
+```json
+{
+  "client_id": "https://example.com/oauth/client.json",
+  "client_name": "Example App",
+  "client_uri": "https://example.com",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "logo_uri": "https://example.com/logo.png",
+  "redirect_uris": ["https://example.com/oauth/callback"],
+  "token_endpoint_auth_method": "none"
+}
+```
+
+- `client_id` must be the URL the document is served from: `https`, with a path, and without a port, credentials or fragment.
+- The host must resolve to public addresses only.
+- The document must not contain a client secret, must be smaller than 5 KB, and must be served directly, without a redirect, within five seconds.
+- Recommand keeps a copy for as long as the document's `Cache-Control: max-age` says, but at least five minutes and at most a day, and an hour when it doesn't say.
+
+The consent screen shows the host your client ID is on, so users can tell who they're connecting.
+
+### Dynamic client registration
+
+An app that can't host a document registers itself instead ([RFC 7591, section 3](https://www.rfc-editor.org/rfc/rfc7591#section-3)):
+
+```bash
+curl -X POST "https://app.recommand.eu/api/core/oauth/register" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "client_name": "Example CLI",
+    "grant_types": ["authorization_code", "refresh_token"],
+    "redirect_uris": ["http://127.0.0.1/callback"],
+    "token_endpoint_auth_method": "none"
+  }'
+```
+
+The response is `201 Created` with the registered metadata and a `client_id` that Recommand picks. A registered client that no user authorizes within 30 days is deleted, so register again if Recommand no longer knows your client ID.
+
+### Redirect URIs
+
+A redirect URI is an `https` URL, or, for an app running on the user's own computer, an `http` URL on a loopback address (`127.0.0.1`, `[::1]` or `localhost`). For a loopback address, any port matches the registered URI, since a native app picks a free port when it starts ([RFC 8252, section 7.3](https://www.rfc-editor.org/rfc/rfc8252#section-7.3)). Recommand warns users when a request returns to their own computer, because any program there can claim to be your app.
+
+## Asking the user for access
+
+Send the user to the authorization endpoint:
+
+```
+https://app.recommand.eu/oauth/authorize
+  ?response_type=code
+  &client_id=https://example.com/oauth/client.json
+  &redirect_uri=https://example.com/oauth/callback
+  &code_challenge=<S256 code challenge>
+  &code_challenge_method=S256
+  &scope=exchange.documents.read exchange.documents.send
+  &state=<random value>
+```
+
+- `code_challenge` is required, with the `S256` method.
+- `scope` lists the [permissions](/docs/authentication#api-key-permissions) your app asks for, separated by spaces. Without a `scope`, your app is offered every permission it can be granted.
+- `resource` is optional; the only resource is the API, `https://app.recommand.eu/api` ([RFC 8707, section 2](https://www.rfc-editor.org/rfc/rfc8707#section-2)).
+
+The user signs in if needed and sees the consent screen. They tick the teams your app gets, one or more, and the permissions it gets there. Each team only gets the permissions the user holds in it.
+
+When they allow access, the browser returns to your redirect URI with `code`, your `state` and `iss` (`https://app.recommand.eu`, per [RFC 9207, section 2](https://www.rfc-editor.org/rfc/rfc9207#section-2)). Check that `state` and `iss` are what you expect. When they cancel, it returns with `error=access_denied`.
+
+If the request itself is wrong, the user sees the error. Once your client ID and redirect URI check out, the error page also offers to go back to your app, which then gets `error` and `error_description` with your `state`.
+
+### Which permissions an app can get
+
+- An app gets at most what the user holds as a member of each team. A Recommand admin's access never carries over to an app.
+- Managing the team, seeing or managing its API keys, seeing or setting up its integrations, seeing its webhooks, whose secrets sign their deliveries, and moving Peppol identifiers between access points are never available to apps: an app holding them could keep access, or act for the team, after it's disconnected.
+- Some permissions start unticked on the consent screen, so the user only grants them deliberately: reading the team's members, managing rules, webhooks and notification email addresses, sending documents, and billing.
+
+## Getting tokens
+
+Exchange the code at the token endpoint within a minute:
+
+```bash
+curl -X POST "https://app.recommand.eu/api/core/oauth/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "grant_type=authorization_code" \
+  --data-urlencode "client_id=https://example.com/oauth/client.json" \
+  --data-urlencode "code=<code>" \
+  --data-urlencode "code_verifier=<the verifier behind code_challenge>" \
+  --data-urlencode "redirect_uri=https://example.com/oauth/callback"
+```
+
+```json
+{
+  "access_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6Ii4uLiIsInR5cCI6ImF0K2p3dCJ9...",
+  "expires_in": 3600,
+  "refresh_token": "ort_...",
+  "scope": "exchange.documents.read exchange.documents.send",
+  "teams": [
+    { "id": "team_...", "name": "Acme", "scope": "exchange.documents.read exchange.documents.send" },
+    { "id": "team_...", "name": "Globex", "scope": "exchange.documents.read" }
+  ],
+  "token_type": "Bearer"
+}
+```
+
+`teams` lists every team the user granted, with what your app holds in each; use their `id` to [name a team](#calling-the-api) in a request. A code can be exchanged only once, and only by the client it was issued to.
+
+An access token lasts an hour. You get a refresh token when your app registered the `refresh_token` grant type.
+
+### Refreshing
+
+```bash
+curl -X POST "https://app.recommand.eu/api/core/oauth/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "grant_type=refresh_token" \
+  --data-urlencode "client_id=https://example.com/oauth/client.json" \
+  --data-urlencode "refresh_token=<refresh token>"
+```
+
+Every refresh returns a new refresh token, valid for 30 days; store it and drop the old one. Presenting a refresh token that was already used ends that authorization, with all its tokens, since the refresh token may have been stolen. Within ten seconds of its first use, as when your app refreshes from two places at once, it's only refused with `invalid_grant`.
+
+## Calling the API
+
+Send the access token as a bearer token:
+
+```bash
+curl -H "Authorization: Bearer <access token>" https://app.recommand.eu/api/v1/companies
+```
+
+- **One team:** with a grant for a single team, every request acts in that team.
+- **Several teams:** a request whose path names something of a team, such as a company, a document, a webhook or a label, acts in that team, and one that doesn't exist answers `404`. A customer or supplier named by its Recommand ID works the same way; one named by your own ID doesn't name a team. Any other request has to name its team in the `Recommand-Team` header, with one of the IDs from `teams`; without it, it answers `400` with `code` set to `team_required`. The [API reference](/reference) lists the header on the operations that need it.
+- **A team outside the grant:** a `Recommand-Team` header naming a team your app wasn't granted answers `404`, as if the team didn't exist. A header naming another team than the path answers `400` with `code` set to `team_mismatch`.
+- **Current access:** a request only succeeds while the user is still a member of the team and still holds the permission. When a user leaves a team, their grants lose it for good.
+
+Every request accepts the header, and responses vary by it (`Vary: Recommand-Team`). An API key acts in its own team, and may only name that one; any other answers `404`.
+
+Access tokens are JWTs ([RFC 9068, section 2](https://www.rfc-editor.org/rfc/rfc9068#section-2)) of type `at+jwt`. Anything that receives one can check its signature against the public keys at `https://app.recommand.eu/.well-known/jwks.json` and read who it acts for (`sub`), the client (`client_id`), the audience (`aud`) and the permissions (`scope`). Recommand still checks every token itself, so a token stops working as soon as access ends, whatever its expiry says.
+
+## Ending access
+
+Your app ends its own access with token revocation ([RFC 7009, section 2](https://www.rfc-editor.org/rfc/rfc7009#section-2)):
+
+```bash
+curl -X POST "https://app.recommand.eu/api/core/oauth/revoke" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "client_id=https://example.com/oauth/client.json" \
+  --data-urlencode "token=<refresh token>"
+```
+
+A refresh token ends the authorization it belongs to, with all its tokens, which is what signing out should do. An access token only ends itself. The endpoint answers `200` either way, also for a token it doesn't know.
+
+Users see the apps they connected on their account page, with the teams and permissions each one holds, and can disconnect any of them. Disconnecting ends every token your app holds for that user straight away, and so does resetting their password. Only the user, signed in to Recommand, can do this; their API keys can't.
+
+## Troubleshooting
+
+- **`401` with `WWW-Authenticate: Bearer ... error="invalid_token"`:** the token expired or access ended. Refresh it, or send the user through the authorization again.
+- **`403` with `WWW-Authenticate: Bearer ... error="insufficient_scope", scope="..."`:** your app lacks the permission named in `scope`, or the team isn't part of the grant. Ask the user for it with a new authorization request.
+- **`403` with `code` set to `insufficient_permission`, without `insufficient_scope`:** the operation needs a permission no app can get; see [Which permissions an app can get](#which-permissions-an-app-can-get). The user can do it in the web app instead.
+- **`400` with `code` set to `team_required`:** the grant covers several teams, and the request doesn't name a team or anything of one. Send the `Recommand-Team` header; see [Calling the API](#calling-the-api).
+- **`400` with `code` set to `team_mismatch`:** the `Recommand-Team` header names another team than the path. Leave the header out, or name the team of what the path names.
+- **`404` for a request with `Recommand-Team`:** the header names a team your app wasn't granted, or, for an API key, another team than its own.
+- **`invalid_grant` from the token endpoint:** the code or refresh token is invalid, expired or already used, or the user lost the access they granted.
+- **`503` with `temporarily_unavailable` from the token endpoint:** Recommand can't issue tokens right now. Nothing was used up, so try the same request again later.
+- **`429` with `error` set to `too_many_requests`:** the token, revocation or registration endpoint got too many requests from your network. Wait the number of seconds in `Retry-After` ([RFC 9110, section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3)), then try again. These endpoints also send the `RateLimit-Policy` and `RateLimit` headers ([draft-ietf-httpapi-ratelimit-headers-12, section 2](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-12#section-2)), which may still change before the draft becomes an RFC; rely on `Retry-After`.
