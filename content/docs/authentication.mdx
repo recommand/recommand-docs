@@ -210,6 +210,34 @@ curl_close($ch);
   JWT API keys have expiration dates and must be refreshed when they expire.
 </Callout>
 
+## API Key Permissions
+
+Every API key has its own permissions, so a key can do what the tool using it needs and nothing more. A key for a script that fetches incoming invoices, for example, can read documents without being able to send them, change companies or manage other keys.
+
+- **Choosing permissions**: when you create a key in the API Keys section of the web app, open **Permissions** and tick the ones the key needs. All of your own permissions are ticked by default. To change them later, open the key: its details list them under **API key permissions**.
+- **Never more than its creator**: a key can only hold permissions its creator has. If the creator loses a permission, or leaves the team, the key loses it too. A permission the creator gets later isn't added to their existing keys; add it to a key when it needs it.
+- **Only in its own team**: a key's permissions apply in the team it was created in.
+- **One permission per operation**: each operation on a team's data needs one permission, which the [API reference](/reference) names in its `403` response. Lookups that don't touch a team's data, such as checking whether a participant is on the Peppol network, need none.
+
+Permissions are named `<area>.<resource>.<action>`, such as `exchange.documents.read` or `exchange.documents.send`. Most resources have `read`, `write` (create and change) and `delete`. Sending, generating, exporting and marking documents as read each have their own permission, so a key that reads documents can't also send them.
+
+A request whose key lacks the permission it needs gets a `403`, with `code` set to `insufficient_permission` and the permission in the message. Creating or changing a key with a permission you don't hold, or a key giving a team member a permission it doesn't hold itself, gets the same answer:
+
+```json
+{
+  "success": false,
+  "errors": {
+    "root": ["This operation needs the exchange.documents.send permission."]
+  },
+  "code": "insufficient_permission"
+}
+```
+
+<Callout type="info" title="Existing keys">
+  Keys that existed before permissions were introduced got all of their
+  creator's permissions, so they keep working as before.
+</Callout>
+
 ## OAuth2 with JWT Assertion
 
 <Callout type="info" title="Enterprise only">
@@ -333,6 +361,13 @@ If you receive a 401 Unauthorized response:
 - Ensure the Base64 encoding is correct
 - For JWT or OAuth2, ensure your token is not expired
 - Make sure the team ID you are using is correct, all API keys are team-specific
+
+### Permission errors
+
+If you receive a 403 response with `code` set to `insufficient_permission`, the key is valid but lacks the permission the message names:
+
+- Add the permission to the key in the API Keys section of the web app
+- If the permission isn't available to you, ask a team member who manages the team to grant it to you first
 
 ## Next Steps
 

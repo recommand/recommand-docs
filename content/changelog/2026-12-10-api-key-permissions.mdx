@@ -1,0 +1,19 @@
+---
+title: Permissions for API keys and team members
+description: API keys and team members can now be limited to what they need, from reading documents to managing billing. A key that lacks a permission gets a 403 with `code` set to `insufficient_permission`.
+date: 2026-12-10
+---
+
+An API key used to be able to do everything its creator could, and every team member could do everything except manage the team. Now every operation on a team's data needs a permission, and both keys and members only get the ones you give them.
+
+### What changed
+
+- **API keys have their own permissions**: when you create a key, choose what it may do. A script that fetches incoming invoices can read documents without being able to send them, change companies or manage other keys. See [API Key Permissions](/docs/authentication#api-key-permissions).
+- **Team members have permissions per area**: on the [Team settings page](https://app.recommand.eu/team), a team manager can now also decide per member who can see or change companies, documents, webhooks, integrations, billing and more. Managing the team includes changing its permissions, so a member who manages the team can always give themselves any of them.
+- **A clear error for a missing permission**: a request whose key lacks the permission it needs gets a `403` with `code` set to `insufficient_permission`, and a message naming the permission. Each operation that needs one lists it in the [API reference](/reference).
+
+### What you need to do
+
+Nothing, unless you want to narrow access. Existing keys got all of their creator's permissions, and existing members got every permission except `Manage team`, so everything keeps working as before. Members you invite from now on get the same.
+
+To limit a key, open it in the API Keys section of the web app and untick permissions under **API key permissions**. To limit a member, choose **Manage** next to them on the [Team settings page](https://app.recommand.eu/team).
