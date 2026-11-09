@@ -12,7 +12,7 @@ This guide explains how to authenticate with the Recommand Peppol API using our 
 
 ## Authentication Methods
 
-The Recommand Peppol API supports multiple authentication methods for different use cases.
+The Recommand Peppol API supports multiple authentication methods for different use cases. To let other people connect your app to their teams, see [Connecting Apps with OAuth](/docs/connecting-apps).
 
 ## API Key Authentication
 
@@ -245,18 +245,19 @@ A request whose key lacks the permission it needs gets a `403`, with `code` set 
   request. Contact support to enable this feature for your team.
 </Callout>
 
-OAuth2 with JWT assertion allows you to authenticate using a client-signed JWT token. This method is suitable for server-to-server authentication where you control the private key used to sign the assertion.
+OAuth2 with JWT assertion allows you to authenticate using a client-signed JWT token, exchanged for an access token as a JWT bearer authorization grant ([RFC 7523, section 2.1](https://www.rfc-editor.org/rfc/rfc7523#section-2.1)). This method is suitable for server-to-server authentication where you control the private key used to sign the assertion.
 
 **Token Endpoint:**
 
 ```
-POST /api/core/oauth2/token
+POST /api/core/oauth/token
 ```
 
 **Request Parameters:**
 
 - `grant_type`: `urn:ietf:params:oauth:grant-type:jwt-bearer`
 - `assertion`: A JWT token signed with your private key (RS256 algorithm)
+- `resource` (optional): `https://app.recommand.eu/api`
 
 **Request Format:**
 
@@ -270,15 +271,17 @@ Content-Type: application/x-www-form-urlencoded
 
 ```json
 {
-  "success": true,
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "token_type": "Bearer",
+  "access_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6Ii4uLiIsInR5cCI6ImF0K2p3dCJ9...",
   "expires_in": 3600,
-  "id": "key_xxx"
+  "scope": "exchange.companies.read exchange.documents.read exchange.documents.send ...",
+  "teams": [
+    { "id": "team_...", "name": "Acme", "scope": "exchange.companies.read exchange.documents.read exchange.documents.send ..." }
+  ],
+  "token_type": "Bearer"
 }
 ```
 
-Expiration of the access token is controlled by the expiration time of the JWT assertion.
+The access token carries the permissions the user named in the assertion holds as a member of your team, and never a Recommand admin's access. It can't carry the permissions no app can get: managing the team, seeing or managing its API keys, seeing or setting up its integrations, seeing its webhooks, and moving Peppol identifiers between access points. For those, get an API key instead, as described below. The access token expires with the assertion. There is no refresh token: sign a new assertion instead. The token is a JWT whose signature can be checked as described in [Connecting Apps with OAuth](/docs/connecting-apps#calling-the-api).
 
 **Using the Access Token:**
 
@@ -295,15 +298,15 @@ Authorization: Bearer <access_token>
   - `iss`: Your team ID
   - `sub`: Your team ID
   - `team_id`: Your team ID
-  - `user_id`: Your user ID
-  - `exp`: Expiration time (Unix timestamp)
-  - `aud`: `https://app.recommand.eu/api/core/oauth2/token`
+  - `user_id`: The ID of the team member the token acts for
+  - `exp`: Expiration time (Unix timestamp), at most an hour away; an assertion that lasts longer is refused
+  - `aud`: `https://app.recommand.eu` or `https://app.recommand.eu/api/core/oauth/token`, the authorization server's issuer or its token endpoint ([RFC 7523, section 3](https://www.rfc-editor.org/rfc/rfc7523#section-3), as updated by [RFC 10070, section 4](https://www.rfc-editor.org/rfc/rfc10070#section-4))
 
 **Example:**
 
 ```bash
 # Request access token (OAuth 2.0 JWT Bearer Grant)
-curl -X POST "https://app.recommand.eu/api/core/oauth2/token" \
+curl -X POST "https://app.recommand.eu/api/core/oauth/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   --data-urlencode "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer" \
   --data-urlencode "assertion=eyJhbGciOiJSUzI1NiJ9..."
@@ -316,6 +319,22 @@ curl -H "Authorization: Bearer <access_token>" https://app.recommand.eu/api/v1/c
   When OAuth2 with JWT assertion is enabled for a team, standard API key
   creation is disabled for that team.
 </Callout>
+
+### Getting an API key instead
+
+`POST /api/core/oauth2/token` takes the same request, and returns a JWT API key instead of an OAuth access token:
+
+```json
+{
+  "success": true,
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "id": "key_xxx"
+}
+```
+
+The key acts with the permissions of the user named in the assertion, and expires with the assertion. The assertion's `aud` is `https://app.recommand.eu/api/core/oauth2/token`.
 
 ### Enabling OAuth2 with JWT Assertion
 

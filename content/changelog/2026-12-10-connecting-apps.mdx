@@ -1,0 +1,20 @@
+---
+title: Connecting apps with OAuth
+description: Apps can now ask Recommand users for access to their teams with OAuth 2.1. Users pick the teams and permissions an app gets, and can disconnect it at any time.
+date: 2026-12-10
+---
+
+An app that worked with someone's Recommand teams needed them to create an API key and paste it in. Now the app sends them to Recommand instead: they sign in, choose what the app may do, and the app gets tokens for exactly that.
+
+### What changed
+
+- **Connecting an app**: Recommand is an OAuth 2.1 authorization server, with the authorization code flow and PKCE. An app registers with a client ID metadata document or through dynamic registration, and finds everything else in the server's metadata. See [Connecting Apps with OAuth](/docs/connecting-apps).
+- **Teams and permissions chosen by the user**: the consent screen lets the user tick one or more teams, and the permissions the app gets there. An app never gets more than the user holds as a member, never a Recommand admin's access, and never the permissions to manage the team, to see or manage its API keys, or to see or set up its integrations.
+- **Naming a team**: an app granted several teams names the one a request acts in with the `Recommand-Team` header, on requests whose path names neither a team nor something of one, such as a company or a document.
+- **Connected apps**: the account page lists the apps a user connected, with the teams and permissions each holds, and disconnects any of them straight away.
+- **Access tokens as JWTs**: access tokens can be checked against the public keys at `https://app.recommand.eu/.well-known/jwks.json`.
+- **JWT assertions for OAuth access tokens**: teams that sign JWT assertions can also exchange them at `/api/core/oauth/token` for an OAuth access token. `/api/core/oauth2/token` keeps issuing API keys, as before. See [OAuth2 with JWT Assertion](/docs/authentication#oauth2-with-jwt-assertion).
+
+### What you need to do
+
+Nothing. API keys and JWT assertions keep working as they are.
