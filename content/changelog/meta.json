@@ -2,6 +2,7 @@
   "title": "Changelog",
   "defaultOpen": true,
   "pages": [
+    "2026-12-10-mcp-server",
     "2026-12-10-connecting-apps",
     "2026-12-10-api-key-permissions",
     "2026-12-07-invoice-response",

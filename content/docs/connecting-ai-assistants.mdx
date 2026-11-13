@@ -1,0 +1,77 @@
+---
+title: Connecting AI Assistants
+description: Connect an AI assistant, such as Claude, ChatGPT or Claude Code, to Recommand through its MCP server, so it can read your companies and documents, look recipients up and send documents.
+---
+
+Recommand serves an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work with your Recommand teams: list your companies, find and read the documents you sent and received, check whether a recipient can receive documents over Peppol, and send documents once you approve them. It acts with the access you give it, and it only sends when you give it permission to.
+
+## Adding the server
+
+The server's URL is:
+
+```
+https://app.recommand.eu/mcp
+```
+
+Add it to your assistant as a remote MCP server, often called a custom connector. The assistant then asks you to sign in to Recommand and choose what it may do.
+
+In Claude Code, for example:
+
+```bash
+claude mcp add --transport http recommand https://app.recommand.eu/mcp
+```
+
+The server answers the stateless `2026-07-28` version of the protocol and, for assistants that still need it, the `2025` handshake.
+
+## Signing in
+
+Most assistants connect through OAuth: they send you to Recommand, where you sign in, tick the teams the assistant gets and the permissions it gets there, and return to the assistant. It works like [connecting any other app](/docs/connecting-apps), with a token meant for the MCP server only: it doesn't work on the API, and an API token doesn't work here. The server describes itself as a protected resource at `https://app.recommand.eu/.well-known/oauth-protected-resource/mcp`, which is where assistants find out how to sign in.
+
+The tools need these [permissions](/docs/authentication#api-key-permissions):
+
+- `exchange.companies.read` and `exchange.identifiers.read` to list your companies with their Peppol IDs.
+- `exchange.documents.read` to search and read documents. Your team also needs access to its documents.
+- `exchange.documents.send` to send documents. It starts unticked when you [connect the assistant](/docs/connecting-apps#asking-the-user-for-access), so it only gets it when you tick it.
+
+An assistant can also use an [API key](/docs/authentication#api-key-authentication), when it lets you set the `Authorization` header. The key acts in its own team, with its own permissions:
+
+```bash
+claude mcp add --transport http recommand https://app.recommand.eu/mcp \
+  --header "Authorization: Basic <base64 of key_xxx:secret_xxx>"
+```
+
+You see the assistants you connected on your account page, with the teams and permissions each holds, and can disconnect any of them there.
+
+## Teams
+
+Every tool acts in one team. When the assistant reaches a single team, it acts there. When it reaches several, each call names one as `teamId`; the `list_teams` tool lists them with their names, so the assistant can pick the one you mean.
+
+## Tools
+
+| Tool | What it does | Permission |
+| --- | --- | --- |
+| `list_teams` | Lists the teams the assistant can act in. | — |
+| `list_companies` | Lists the team's companies with their Peppol IDs, whether they're verified and whether they're registered on Peppol. Filters by enterprise or VAT number. | `exchange.companies.read` and `exchange.identifiers.read` |
+| `search_documents` | Finds sent and received documents by company, direction, type, delivery status, period or search term, or only the received documents not read yet. | `exchange.documents.read` |
+| `get_document` | Returns one document's contents and deliveries, with its attachments listed rather than included. | `exchange.documents.read` |
+| `find_recipient` | Checks whether a Peppol address can receive documents and which types, or searches the Peppol directory by name. | — |
+| `describe_document` | Returns the fields of one document type, such as an invoice, so the assistant can write one. | — |
+| `prepare_send` | Checks a document the way a send would, without sending it, and returns a summary and a handle to send it with. | `exchange.documents.send` |
+| `send_document` | Sends a document `prepare_send` prepared, with its handle. | `exchange.documents.send` |
+
+The assistant only sees the tools its access allows. Only `prepare_send` and `send_document` change anything in Recommand; the others only read.
+
+## Sending documents
+
+Sending takes two steps, so the assistant can't send a document you haven't seen:
+
+1. `prepare_send` writes the document, finds out how the recipient receives it and validates it, as sending it would, but doesn't send it. It returns a summary to show you, such as the recipient, the amounts and the validation result, and a handle. A document that can't be sent comes back naming the fields that are wrong.
+2. Once you approve the summary, `send_document` sends that document with its handle, exactly as it was prepared.
+
+A handle is valid for 15 minutes, and only for the team and company it was prepared for. Sending is [idempotent](/docs/sending-invoices#retry-safely) with the handle as its key: calling `send_document` again with the same handle returns the first send's answer and doesn't send the document twice. After the 15 minutes, a handle only returns what its send came to, and never sends.
+
+## Limits
+
+- Lists come a page at a time, and so do the lines of a long document. A result over 50,000 characters is refused with a hint to ask for less, so one call can't fill the assistant's context. For a tool that changes something, the call still does its work and only the result is left out.
+- Every call checks the team and the permission again, so access you take away ends at once.
+- A refused call comes back as an error the assistant can read, with a `code` such as `team_required`, `insufficient_permission`, `invalid_input`, `not_found` or, for a handle that's too old to send, `expired`.
