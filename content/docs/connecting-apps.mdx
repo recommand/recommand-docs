@@ -86,7 +86,7 @@ https://app.recommand.eu/oauth/authorize
 
 - `code_challenge` is required, with the `S256` method.
 - `scope` lists the [permissions](/docs/authentication#api-key-permissions) your app asks for, separated by spaces. Without a `scope`, your app is offered every permission it can be granted.
-- `resource` is optional; the only resource is the API, `https://app.recommand.eu/api` ([RFC 8707, section 2](https://www.rfc-editor.org/rfc/rfc8707#section-2)).
+- `resource` names what the token is for ([RFC 8707, section 2](https://www.rfc-editor.org/rfc/rfc8707#section-2)): the API, `https://app.recommand.eu/api`, or the [MCP server](/docs/connecting-ai-assistants), `https://app.recommand.eu/mcp`. Without it, the token is for the API. A token only works on the resource it's for.
 
 The user signs in if needed and sees the consent screen. They tick the teams your app gets, one or more, and the permissions it gets there. Each team only gets the permissions the user holds in it.
 
