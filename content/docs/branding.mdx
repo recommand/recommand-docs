@@ -1,0 +1,164 @@
+---
+title: Branding
+description: Show your own name, logo, colours, corner style and font to your customers on the pages Recommand runs for you, starting with company verification.
+---
+
+This guide explains how to brand the pages your customers see when they go through a flow that Recommand runs for you, such as [company verification](/docs/company-verification), and what stays visible from Recommand.
+
+## Overview
+
+When you onboard a company, its representative opens a Recommand page to verify the company. By default that page shows Recommand's name and colours. With branding, it shows yours instead, so verification looks like a step in your own product.
+
+Branding is set once for your team and applies to every company you manage. It is available from the Professional 1000 plan. On other plans you can open the settings, but saving them asks you to upgrade.
+
+<Callout type="info" title="No API required">
+  Branding can be set entirely from the [Recommand dashboard](https://app.recommand.eu/branding), with a live preview of the verification page. The API is only needed if you want to manage it from your own code.
+</Callout>
+
+## What you can set
+
+| Setting | What it changes |
+| --- | --- |
+| Display name | Shown at the top of the page when there is no logo, and as the logo's alternative text. Up to 100 characters. |
+| Logo | Shown at the top of the page. PNG, JPEG, WebP or SVG, up to 2 MB. A wide logo, such as a wordmark, works best. |
+| Primary colour | Buttons, icons and links. |
+| Text colour | Text on the primary colour, such as button labels. Leave it out to have a dark or light colour picked for contrast. |
+| Secondary colour | The page background, in light and dark mode. |
+| Corner rounding | How rounded buttons, input fields and cards are, from 0 (square) to 24 pixels. The default is 10. |
+| Font | The font of all text on the page, chosen from the list below. |
+
+Every setting is optional. Anything you leave out keeps Recommand's default.
+
+### How the page uses your colours
+
+Your colours are used exactly as you choose them, in light and dark mode. They are never darkened or lightened, so choose colours with enough contrast:
+
+- Text on the primary colour, such as button labels, should have a contrast of at least 4.5:1 with it.
+- The primary colour should have a contrast of at least 3:1 with the background, so buttons, icons and links stand out. That is your secondary colour, or Recommand's own background when you don't set one.
+
+The dashboard warns you when either is lower. Text that sits directly on your secondary colour, such as headings, always gets a dark or light colour that is easy to read. Form fields and other content in cards keep their own light or dark background.
+
+### Fonts
+
+You can choose one of these fonts. All are published under the SIL Open Font License 1.1 and are served by Recommand, so no third-party font service is involved and visitors' browsers only load the font you chose.
+
+- Sans-serif: Inter, Roboto, Open Sans, Source Sans 3, Montserrat, DM Sans, Nunito, Work Sans, Manrope, Plus Jakarta Sans, Figtree
+- Serif: Lora, Source Serif 4, Merriweather
+
+In the API, a font is identified by its lowercase name with hyphens, such as `inter`, `open-sans` or `source-serif-4`. The [update branding endpoint](/reference/branding/update-branding) lists every value.
+
+## What stays visible from Recommand
+
+The company is registered on the Peppol network by Recommand, and the representative accepts Recommand's terms and a mandate to Recommand. To keep that clear, a branded page still:
+
+- shows "Powered by Recommand" at the bottom;
+- names Recommand next to the terms and in the mandate text;
+- refers representatives to Recommand's support for questions about verification.
+
+The identity check itself runs on the pages of our verification partner, which keep their own look and show their own privacy notice and consent.
+
+If you need verification without Recommand appearing at all, contact [support@recommand.eu](mailto:support@recommand.eu) about handling verification yourself under an Enterprise agreement.
+
+## Setting branding with the API
+
+The API key's user needs permission to manage the team. These examples use the endpoints without a team in the path, which act on the team of the API key.
+
+### Name, colours, corners and font
+
+[Update branding](/reference/branding/update-branding) replaces the name, colours, corner rounding and font in one request. `displayName` and `primaryColor` are required; send `null` to remove them. The other settings are optional, and leaving one out removes it, so always send every setting you want to keep.
+
+```javascript
+async function updateBranding() {
+  const response = await fetch("https://app.recommand.eu/api/v1/branding", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization:
+        "Basic " +
+        Buffer.from("your_api_key:your_api_secret").toString("base64"),
+    },
+    body: JSON.stringify({
+      displayName: "Acme Invoicing",
+      primaryColor: "#1d4ed8",
+      primaryTextColor: null,
+      secondaryColor: "#f1f5f9",
+      cornerRadius: 6,
+      fontFamily: "inter",
+    }),
+  });
+
+  return response.json();
+}
+```
+
+Colours are hex values, as `#rrggbb` or `#rgb`, and are returned as `#rrggbb`. The response includes `effectivePrimaryTextColor`: the text colour actually used on the primary colour, yours or the one picked for contrast.
+
+### Logo
+
+[Upload a logo](/reference/branding/upload-branding-logo) as `multipart/form-data` in the `logo` field. It replaces any previous logo. PNG, JPEG and WebP are resized to fit 1024 × 256 pixels; SVG is stored as it is.
+
+```javascript
+import { readFile } from "node:fs/promises";
+
+async function uploadLogo(path) {
+  const form = new FormData();
+  form.append(
+    "logo",
+    new Blob([await readFile(path)], { type: "image/png" }),
+    "logo.png"
+  );
+
+  const response = await fetch(
+    "https://app.recommand.eu/api/v1/branding/logo",
+    {
+      method: "POST",
+      headers: {
+        Authorization:
+          "Basic " +
+          Buffer.from("your_api_key:your_api_secret").toString("base64"),
+      },
+      body: form,
+    }
+  );
+
+  return response.json();
+}
+```
+
+To remove the logo, call [delete branding logo](/reference/branding/delete-branding-logo).
+
+### Reading the current branding
+
+[Get branding](/reference/branding/get-branding) returns the current settings. Its `logoUrl` is a temporary link, valid for seven days; fetch the branding again for a fresh one rather than storing it.
+
+```json
+{
+  "success": true,
+  "branding": {
+    "displayName": "Acme Invoicing",
+    "logoUrl": "https://…",
+    "primaryColor": "#1d4ed8",
+    "primaryTextColor": null,
+    "secondaryColor": "#f1f5f9",
+    "cornerRadius": 6,
+    "fontFamily": "inter",
+    "effectivePrimaryTextColor": "#ffffff"
+  },
+  "logoUploadAvailable": true
+}
+```
+
+## When your plan changes
+
+If your plan no longer includes branding, the pages go back to Recommand's default look. Your settings are kept, so they come back as they were when you upgrade again. You can still remove the logo on any plan.
+
+## Next Steps
+
+<Cards>
+  <Card href="/docs/company-verification" title="Company Verification">
+    Send representatives to the verification page that shows your branding.
+  </Card>
+  <Card href="/reference/branding/update-branding" title="API Reference">
+    Full reference for the branding endpoints.
+  </Card>
+</Cards>

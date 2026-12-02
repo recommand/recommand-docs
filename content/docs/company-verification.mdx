@@ -71,6 +71,10 @@ Present the `verificationUrl` to your user, for example by displaying it in your
 
 You can also kick off verification directly from the [Recommand dashboard](https://app.recommand.eu) without using the API.
 
+### Showing your own branding
+
+By default, the verification page shows Recommand's name and colours. From the Professional 1000 plan, it can show your name, logo, colours, corner style and font instead, so verification looks like a step in your own product. Recommand stays named next to the terms and the mandate the representative accepts. See [Branding](/docs/branding).
+
 ## Checking Verification Status
 
 The `isVerified` field on the company object reflects the current verification state. You can poll it using the [get company endpoint](/reference/companies/get-company):
@@ -134,6 +138,9 @@ See [Working with Webhooks](/docs/working-with-webhooks) for how to register a w
   </Card>
   <Card href="/docs/sending-invoices" title="Sending Invoices">
     Send invoices from a verified company.
+  </Card>
+  <Card href="/docs/branding" title="Branding">
+    Show your own name, logo and colours on the verification page.
   </Card>
   <Card href="/reference/companies/verify-company" title="API Reference">
     Full reference for the verify company endpoint.
