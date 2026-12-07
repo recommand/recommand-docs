@@ -22,11 +22,15 @@ environment in the same way.
 Recipient registration is exclusive. How a Norwegian company that already
 receives elsewhere moves to Recommand depends on where it is registered:
 
-- **In ELMA, through another service provider.** When the verified company is
-  registered, Recommand asks ELMA to transfer the participant to it. If ELMA does
-  not allow the transfer, the registration fails with a message that names the
-  organisation number, and the current provider has to transfer it to Recommand
-  in ELMA.
+- **In ELMA, through another service provider.** Have the company ask its
+  current provider to delete it from ELMA, then register it as a recipient here.
+  This is the route the Norwegian Peppol Authority
+  [describes for receivers](https://anskaffelser.no/verktoy/veiledere/mottakere-i-elma).
+  If the company is still registered through the other provider when it is
+  registered here, Recommand asks ELMA to transfer the participant to it. If ELMA
+  does not allow the transfer, the registration fails with a message that names
+  the organisation number, and the company is registered once the current
+  provider has deleted it.
 - **On another SMP.** The company has to be deregistered there first. ELMA does
   not take over participants with SML [migration
   keys](/docs/managing-companies#moving-from-another-provider-with-a-migration-key),
