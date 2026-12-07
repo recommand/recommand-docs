@@ -20,6 +20,7 @@ export const referenceGroupOrder = [
   "labels",
   "suppliers",
   "customers",
+  "branding",
   "webhooks",
 ] as const;
 
@@ -37,6 +38,7 @@ export const referenceGroupNames: Record<string, string> = {
   labels: "Labels",
   suppliers: "Suppliers",
   customers: "Customers",
+  branding: "Branding",
   webhooks: "Webhooks",
   models: "Models",
 };
@@ -57,6 +59,7 @@ export const referenceGroupDescriptions: Record<string, string> = {
   labels: "Organize documents with labels.",
   suppliers: "Manage supplier records.",
   customers: "Manage customer records.",
+  branding: "Show your own name, logo, colours and font to your customers.",
   webhooks: "Configure webhook endpoints for real-time event notifications.",
   models: "Data models shared across requests and responses.",
 };
