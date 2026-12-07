@@ -71,6 +71,75 @@ Present the `verificationUrl` to your user, for example by displaying it in your
 
 You can also kick off verification directly from the [Recommand dashboard](https://app.recommand.eu) without using the API.
 
+Open the URL in the full browser window or a new tab, not in an iframe. The identity check asks for access to the camera, and to the microphone for some checks, which browsers block or restrict inside frames. To bring the user back to your app afterwards, pass a return URL instead.
+
+## Returning to Your App
+
+By default, verification ends on Recommand's status page. To send the user back to your own app, pass a `returnUrl` when you [create the company](/reference/companies/create-company) or [verify it](/reference/companies/verify-company). Use it to bring them back to the right step of your onboarding, for example with your own identifiers in the URL.
+
+```javascript
+async function initiateVerification(companyId) {
+  const response = await fetch(
+    `https://app.recommand.eu/api/v1/companies/${companyId}/verify`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization:
+          "Basic " +
+          Buffer.from("your_api_key:your_api_secret").toString("base64"),
+      },
+      body: JSON.stringify({
+        returnUrl: "https://app.example.com/onboarding/verified?account=123",
+      }),
+    }
+  );
+
+  return response.json();
+}
+```
+
+The return URL must:
+
+- be an absolute URL that uses `https`;
+- not contain a username or password;
+- be at most 2048 characters.
+
+Playground teams may also use `http://localhost`, `http://127.0.0.1` or `http://[::1]`, so you can test against an app running on your machine. A URL that does not meet these rules is refused with a `400` response that names the `returnUrl` field. When creating a company, the URL is checked first, so nothing is created if it is refused.
+
+### What the user sees
+
+The status page always shows the host of the return URL, such as `app.example.com`, so the user knows where they are going.
+
+- **Verified, rejected or error**: the page shows the outcome and that the user will be returned to your app in a few seconds, then sends them there. A button lets them go at once.
+- **Rejected, with another attempt possible**: the page offers to try again, with a button back to your app. It does not send the user away on its own, so they can retry first.
+- **In review**: some verifications are reviewed by hand, which can take several days. The page explains that the review continues and offers a button back to your app.
+
+### Query parameters
+
+When the user returns, two query parameters are added to your URL. Any parameters and fragment it already has are kept.
+
+| Parameter | Value |
+| --- | --- |
+| `verification_id` | The ID of the verification session, such as `cvl_01ABCDE`. |
+| `status` | `verified`, `rejected`, `error` or `inReview`. |
+
+For example, `https://app.example.com/onboarding/verified?account=123&verification_id=cvl_01ABCDE&status=verified`.
+
+<Callout type="warn" title="Use the webhook for the result">
+  The query parameters only help you show the right screen. Anyone can edit a URL, and a review can finish days after the user has left. Take the result from the [`company.verification` webhook](#webhook-notification) or the company's `isVerified` field, never from the return URL.
+</Callout>
+
+### Which sessions use it
+
+The return URL is stored on the verification session.
+
+- Calling verify company again while the session is open returns the same URL. Passing a different `returnUrl` replaces the stored one; leaving it out keeps it.
+- When the user starts a new attempt from the status page, such as after a rejection, the new session keeps the same return URL.
+- A link to an earlier session that has been replaced shows where the company stands now and does not send the user back.
+
+Without a `returnUrl`, verification ends on Recommand's status page as before.
+
 ## Checking Verification Status
 
 The `isVerified` field on the company object reflects the current verification state. You can poll it using the [get company endpoint](/reference/companies/get-company):
@@ -124,7 +193,8 @@ See [Working with Webhooks](/docs/working-with-webhooks) for how to register a w
 1. **Verify early**: Verify as soon as the company is ready. If its identifiers are still registered with another provider, prepare their migration or deregistration first to avoid registration conflicts.
 2. **Present the URL to your user**: Display it in your UI or redirect to it. The verification page lets the user forward the link to whoever in their organisation can complete the identity check.
 3. **Watch for reverification after updates**: If you update a company's `vatNumber` or `enterpriseNumber`, `isVerified` is reset automatically. Check the field after updates and present a new `verificationUrl` to your user if needed.
-4. **Use the webhook to track the outcome**: Calling the verify endpoint again is safe while a session is open, since it returns the same URL. After a session has ended it starts a new one, so do not use it to check status. Listen for the `company.verification` webhook and read `isVerified` instead.
+4. **Bring the user back with a return URL**: Pass `returnUrl` so the user lands in your app when verification is done, and keep the URL in a full window rather than an iframe.
+5. **Use the webhook to track the outcome**: Calling the verify endpoint again is safe while a session is open, since it returns the same URL. After a session has ended it starts a new one, so do not use it to check status. Listen for the `company.verification` webhook and read `isVerified` instead.
 
 ## Next Steps
 
