@@ -1,0 +1,26 @@
+---
+title: Send and receive invoice responses as JSON
+description: "The Peppol Invoice Response is now a document type of its own: a buyer's answer to an invoice arrives parsed, and you can send one without writing XML."
+date: 2026-12-07
+---
+
+An invoice response is the answer a buyer gives to an invoice or credit note: received, in process, under query, conditionally accepted, rejected, accepted or paid. Until now you could only send one as raw XML, and one you received was stored with type `unknown` and no parsed content.
+
+### What changed
+
+- **Receiving**: an incoming invoice response has `type: "invoiceResponse"` and its content in `parsed`: the status, the reasons and requested actions, and the number of the invoice it answers. It has a preview, its own type filter, and you can find it by that invoice number.
+- **Sending**: the [send document endpoint](/reference/sending/send-document) accepts `documentType: "invoiceResponse"`. Only the status, the answered invoice and the name of its sender are required.
+- **Readable codes**: statuses, reasons and actions are keys such as `accepted`, `under_query`, `references_incorrect` and `issue_new_invoice`.
+- **Checked before sending**: a request that breaks a rule of the invoice response, such as a rejection without a reason, is refused with an error on the field.
+
+See [Invoice Responses](/docs/receiving-documents#invoice-responses) for examples and the full list of statuses.
+
+### What you need to do
+
+Nothing, unless you already receive invoice responses. In that case:
+
+- Documents that arrived as `unknown` now arrive as `invoiceResponse`, in webhooks and from the document endpoints. Update any code that matched on `unknown`.
+- The document type enum of the API has the new value `invoiceResponse`.
+- Invoice responses you received earlier have been updated to the new type where their XML was still available.
+
+Receiving stays opt-in: register the invoice response for a company with the [create company document type endpoint](/reference/company-document-types/create-company-document-type). Sending an invoice response as XML works as before.

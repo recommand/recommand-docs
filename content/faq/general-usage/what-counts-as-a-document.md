@@ -2,7 +2,7 @@
 title: What counts as a document?
 category: General usage
 excerpt: Every document stored for a company counts, sent and received, plus each email delivery and each e-reporting submission.
-updatedAt: 2026-09-09
+updatedAt: 2026-12-07
 ---
 
 Every document stored for one of your companies counts towards your volume, whether you sent it or received it. An invoice you send and an invoice that arrives for you are each one document.
@@ -11,6 +11,7 @@ On top of that:
 
 - **Each email delivery counts.** If a document goes to three email recipients as well as over Peppol, that is the Peppol transmission plus three email deliveries.
 - **Each e-reporting submission counts.** A French B2C or cross-border report is one document when it is filed.
+- **Invoice responses count.** An invoice response is the buyer's answer to an invoice, such as accepted, rejected or paid. Each one is a document, whether you send it or receive it.
 - **French lifecycle statuses count when they carry a decision.** Status codes 204 to 212 and 214 belong to the processing phase, where a buyer or a seller decided something about the invoice: taken in charge, approved, disputed, refused, paid, collected. Those count, in both directions.
 
 The following never count:

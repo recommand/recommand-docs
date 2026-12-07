@@ -191,7 +191,7 @@ The document object contains the following key fields:
 | `id` | Unique document ID | `"doc_xxx"` |
 | `companyId` | The company that received the document | `"c_xxx"` |
 | `direction` | Always `"incoming"` for received documents | `"incoming"` |
-| `type` | Document type: `invoice`, `creditNote`, `selfBillingInvoice`, `selfBillingCreditNote`, `messageLevelResponse`, `frenchInvoicingCdar`, `frenchB2CSalesReport`, `frenchB2CPaymentReport`, `frenchB2BiInvoiceReport`, `frenchB2BiPaymentReport`, or `unknown` | `"invoice"` |
+| `type` | Document type: `invoice`, `creditNote`, `selfBillingInvoice`, `selfBillingCreditNote`, `messageLevelResponse`, `invoiceResponse`, `frenchInvoicingCdar`, `frenchB2CSalesReport`, `frenchB2CPaymentReport`, `frenchB2BiInvoiceReport`, `frenchB2BiPaymentReport`, or `unknown` | `"invoice"` |
 | `senderId` | Peppol address of the sender | `"0208:0123456848"` |
 | `receiverId` | Peppol address of the receiver (your company) | `"0208:0987654394"` |
 | `parsed` | The structured document content (invoice, credit note, etc.) | See below |
@@ -379,6 +379,113 @@ Message level responses never count towards your document quota, in either
 direction. Sending one is free, and one that arrives for a document you sent is
 free too. They are transport receipts, not business documents, so you can
 acknowledge everything you receive without watching your usage.
+
+## Invoice Responses
+
+An invoice response is the buyer's answer to an invoice or credit note: where it
+stands in their process, and what they need from the seller. Where a message
+level response says something about the message, an invoice response says
+something about the invoice itself.
+
+A buyer sends a new response each time the status of the invoice changes, so one
+invoice can get several. Each response carries one status for one invoice:
+
+| Status | Meaning |
+| --- | --- |
+| `acknowledged` | The buyer received the invoice |
+| `in_process` | The buyer is processing it |
+| `under_query` | The buyer needs more information before continuing |
+| `conditionally_accepted` | The buyer accepts it under the conditions it states |
+| `rejected` | The buyer will not process it |
+| `accepted` | The buyer approved it |
+| `paid` | The buyer paid it, in full or in part |
+
+### Receiving invoice responses
+
+Receiving is opt-in. Register the invoice response for the company with the
+[create company document type endpoint](/reference/company-document-types/create-company-document-type):
+
+```json
+{
+  "docTypeId": "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:poacc:trns:invoice_response:3::2.1",
+  "processId": "urn:fdc:peppol.eu:poacc:bis:invoice_response:3"
+}
+```
+
+A response then arrives like any other document, with `type: "invoiceResponse"`
+and the content in `parsed`:
+
+```json
+{
+  "invoiceResponseNumber": "IMR-2026-0001",
+  "issueDate": "2026-03-20",
+  "status": "under_query",
+  "clarifications": [
+    {
+      "type": "reason",
+      "code": "references_incorrect",
+      "description": "The purchase order number is missing.",
+      "conditions": [{ "attributeId": "BT-13", "description": "PO-7781" }]
+    },
+    { "type": "action", "code": "provide_information", "description": null, "conditions": [] }
+  ],
+  "documentReference": {
+    "id": "INV-2026-0042",
+    "issueDate": "2026-03-15",
+    "documentTypeCode": "380"
+  },
+  "sender": { "name": "Buyer Company", "electronicAddress": { "scheme": "0208", "identifier": "0123456848" } },
+  "receiver": { "name": "Seller Company", "electronicAddress": { "scheme": "0208", "identifier": "0987654394" } }
+}
+```
+
+`documentReference.id` is the number of your invoice, as it appears on the
+invoice. Use it to find the invoice the response is about. `clarifications` say
+why the invoice has this status (`reason`) and what the buyer asks you to do
+(`action`); the [Invoice Response model](/reference/models/invoice-response)
+lists every code.
+
+### Sending invoice responses
+
+Send one with the [send document endpoint](/reference/sending/send-document)
+using `documentType: "invoiceResponse"`. The `recipient` is the party that sent
+you the invoice:
+
+```json
+{
+  "recipient": "0208:0123456848",
+  "documentType": "invoiceResponse",
+  "document": {
+    "status": "rejected",
+    "clarifications": [
+      { "type": "reason", "code": "prices_incorrect", "description": "Line 2 uses the old unit price." },
+      { "type": "action", "code": "issue_new_invoice" }
+    ],
+    "documentReference": { "id": "INV-2026-0042", "documentTypeCode": "380" },
+    "receiver": { "name": "Seller Company" }
+  }
+}
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `status` | Yes | One of the statuses above |
+| `documentReference` | Yes | The `id` of the invoice or credit note you answer and its `documentTypeCode`: `380` for an invoice, `381` for a credit note |
+| `receiver.name` | Yes | The name of the party that sent you the invoice |
+| `clarifications` | Sometimes | Required for `under_query`, `conditionally_accepted` and `rejected` |
+| `invoiceResponseNumber` | No | Your own number for the response. One is generated when you leave it out |
+| `issueDate` | No | The date of the response. Defaults to today |
+| `sender` | No | Defaults to the company you send from |
+
+A request that breaks a rule of the invoice response is refused with a `400` on
+the field, before anything is sent:
+
+- `under_query`, `conditionally_accepted` and `rejected` need at least one clarification.
+- The reason `partially_paid` is only allowed with the status `paid`, and needs a description.
+- The code `other` needs a description.
+
+Unlike message level responses, invoice responses are business documents and
+count towards your document volume, in both directions.
 
 ## Listing Past Documents
 
