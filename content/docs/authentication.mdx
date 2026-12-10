@@ -12,7 +12,7 @@ This guide explains how to authenticate with the Recommand Peppol API using our 
 
 ## Authentication Methods
 
-The Recommand Peppol API supports multiple authentication methods for different use cases. To let other people connect your app to their teams, see [Connecting Apps with OAuth](/docs/connecting-apps).
+The Recommand Peppol API supports multiple authentication methods for different use cases. To let other people connect your app to their teams, see [Connecting apps with OAuth](/docs/connecting-apps).
 
 ## API Key Authentication
 
@@ -281,7 +281,7 @@ Content-Type: application/x-www-form-urlencoded
 }
 ```
 
-The access token carries the permissions the user named in the assertion holds as a member of your team, and never a Recommand admin's access. It can't carry the permissions no app can get: managing the team, seeing or managing its API keys, seeing or setting up its integrations, seeing its webhooks, and moving Peppol identifiers between access points. For those, get an API key instead, as described below. The access token expires with the assertion. There is no refresh token: sign a new assertion instead. The token is a JWT whose signature can be checked as described in [Connecting Apps with OAuth](/docs/connecting-apps#calling-the-api).
+The access token carries the permissions the user named in the assertion holds as a member of your team, and never a Recommand admin's access. It can't carry the permissions no app can get: managing the team, seeing or managing its API keys, seeing or setting up its integrations, seeing its webhooks, and moving Peppol identifiers between access points. For those, get an API key instead, as described below. The access token expires with the assertion. There is no refresh token: sign a new assertion instead. The token is a JWT whose signature can be checked as described in [Connecting apps with OAuth](/docs/connecting-apps#calling-the-api).
 
 **Using the Access Token:**
 

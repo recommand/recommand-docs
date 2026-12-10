@@ -1,9 +1,9 @@
 ---
-title: Connecting AI Assistants
-description: Connect an AI assistant, such as Claude, ChatGPT or Claude Code, to Recommand through its MCP server, so it can read your companies and documents, look recipients up and send documents.
+title: Connecting AI assistants
+description: Connect an AI assistant, such as Claude, ChatGPT, Cursor or Claude Code, to Recommand through its MCP server, so it can read your companies and documents, look recipients up and send documents once you approve them.
 ---
 
-Recommand serves an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work with your Recommand teams: list your companies, find and read the documents you sent and received, check whether a recipient can receive documents over Peppol, and send documents once you approve them. It acts with the access you give it, and it only sends when you give it permission to.
+Recommand serves an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work with your Recommand teams. It can list your companies, find, read and download the documents you sent and received, label them and mark them as read, check whether a recipient can receive documents over Peppol, and send documents once you approve them. It acts with the access you give it, and only sends when you give it permission to.
 
 ## Adding the server
 
@@ -13,53 +13,120 @@ The server's URL is:
 https://app.recommand.eu/mcp
 ```
 
-Add it to your assistant as a remote MCP server, often called a custom connector. The assistant then asks you to sign in to Recommand and choose what it may do.
+Add it to your assistant as a remote MCP server, often called a custom connector. The assistant then sends you to Recommand to sign in and choose what it may do.
 
-In Claude Code, for example:
+<Tabs items={['Claude', 'ChatGPT', 'Claude Code', 'Cursor', 'VS Code', 'Codex']} groupId="mcp-client" persist>
+  <Tab value="Claude">
+
+In Claude, open **Settings → Connectors**, choose **Add custom connector**, and paste the URL above. Claude opens Recommand to sign in when you first connect.
+
+  </Tab>
+  <Tab value="ChatGPT">
+
+In ChatGPT, add a custom app or connector under **Settings → Apps**, with the URL above and OAuth as its authentication. ChatGPT opens Recommand to sign in when you first connect.
+
+  </Tab>
+  <Tab value="Claude Code">
 
 ```bash
 claude mcp add --transport http recommand https://app.recommand.eu/mcp
 ```
 
+Then run `/mcp` in Claude Code and choose **recommand** to sign in.
+
+  </Tab>
+  <Tab value="Cursor">
+
+Add the server to `.cursor/mcp.json` in your project, or to `~/.cursor/mcp.json` for every project:
+
+```json
+{
+  "mcpServers": {
+    "recommand": {
+      "url": "https://app.recommand.eu/mcp"
+    }
+  }
+}
+```
+
+  </Tab>
+  <Tab value="VS Code">
+
+Add the server to `.vscode/mcp.json` in your workspace:
+
+```json
+{
+  "servers": {
+    "recommand": {
+      "type": "http",
+      "url": "https://app.recommand.eu/mcp"
+    }
+  }
+}
+```
+
+  </Tab>
+  <Tab value="Codex">
+
+```bash
+codex mcp add recommand --url https://app.recommand.eu/mcp
+codex mcp login recommand
+```
+
+  </Tab>
+</Tabs>
+
 The server answers the stateless `2026-07-28` version of the protocol and, for assistants that still need it, the `2025` handshake.
 
 ## Signing in
 
-Most assistants connect through OAuth: they send you to Recommand, where you sign in, tick the teams the assistant gets and the permissions it gets there, and return to the assistant. It works like [connecting any other app](/docs/connecting-apps), with a token meant for the MCP server only: it doesn't work on the API, and an API token doesn't work here. The server describes itself as a protected resource at `https://app.recommand.eu/.well-known/oauth-protected-resource/mcp`, which is where assistants find out how to sign in.
+Most assistants connect through OAuth. They send you to Recommand, where you sign in, tick the teams the assistant gets and the permissions it gets there, and return to the assistant. It works like [connecting any other app](/docs/connecting-apps), with a token meant for the MCP server only: it doesn't work on the API, and an API token doesn't work here. The server describes itself as a protected resource at `https://app.recommand.eu/.well-known/oauth-protected-resource/mcp`, which is where assistants find out how to sign in.
 
-The tools need these [permissions](/docs/authentication#api-key-permissions):
+`exchange.documents.send` starts unticked when you [connect the assistant](/docs/connecting-apps#asking-the-user-for-access), so it can only send documents when you tick it.
 
-- `exchange.companies.read` and `exchange.identifiers.read` to list your companies with their Peppol IDs.
-- `exchange.documents.read` to search and read documents. Your team also needs access to its documents.
-- `exchange.documents.send` to send documents. It starts unticked when you [connect the assistant](/docs/connecting-apps#asking-the-user-for-access), so it only gets it when you tick it.
-
-An assistant can also use an [API key](/docs/authentication#api-key-authentication), when it lets you set the `Authorization` header. The key acts in its own team, with its own permissions:
+An assistant can also use an [API key](/docs/authentication#api-key-authentication), when it lets you set the `Authorization` header. The key acts in its own team, with its own [permissions](/docs/authentication#api-key-permissions):
 
 ```bash
 claude mcp add --transport http recommand https://app.recommand.eu/mcp \
   --header "Authorization: Basic <base64 of key_xxx:secret_xxx>"
 ```
 
-You see the assistants you connected on your account page, with the teams and permissions each holds, and can disconnect any of them there.
+Your account page lists the assistants you connected, with the teams and permissions each holds, and disconnects any of them straight away.
 
 ## Teams
 
-Every tool acts in one team. When the assistant reaches a single team, it acts there. When it reaches several, each call names one as `teamId`; the `list_teams` tool lists them with their names, so the assistant can pick the one you mean.
+Every tool acts in one team. When the assistant reaches a single team, it acts there. When it reaches several, each call names one as `teamId`. The `list_teams` tool lists them with their names, so the assistant can pick the one you mean.
 
 ## Tools
 
+The assistant only sees the tools its access allows.
+
+### Reading
+
 | Tool | What it does | Permission |
 | --- | --- | --- |
-| `list_teams` | Lists the teams the assistant can act in. | — |
+| `list_teams` | Lists the teams the assistant can act in. | None |
 | `list_companies` | Lists the team's companies with their Peppol IDs, whether they're verified and whether they're registered on Peppol. Filters by enterprise or VAT number. | `exchange.companies.read` and `exchange.identifiers.read` |
-| `search_documents` | Finds sent and received documents by company, direction, type, delivery status, period or search term, or only the received documents not read yet. | `exchange.documents.read` |
+| `search_documents` | Finds sent and received documents by company, direction, type, delivery status, label, period or search term, or only the received documents not read yet. | `exchange.documents.read` |
 | `get_document` | Returns one document's contents and deliveries, with its attachments listed rather than included. | `exchange.documents.read` |
-| `find_recipient` | Checks whether a Peppol address can receive documents and which types, or searches the Peppol directory by name. | — |
-| `describe_document` | Returns the fields of one document type, such as an invoice, so the assistant can write one. | — |
+| `download_document` | Returns a link that downloads a document as a PDF, as its UBL XML, as JSON, or as a zip of everything stored for it. | `exchange.documents.read` |
+| `list_labels` | Lists the labels the team sorts its documents with. | `exchange.labels.read` |
+| `find_recipient` | Checks whether a Peppol address can receive documents and which types, or searches the Peppol directory by name. | None |
+| `describe_document` | Returns the fields of one document type, such as an invoice, so the assistant can write one. | None |
+
+### Changing
+
+| Tool | What it does | Permission |
+| --- | --- | --- |
+| `mark_documents_read` | Marks up to 50 documents as read, or as unread. | `exchange.documents.mark_as_read` |
+| `add_label` | Adds a label to documents. | `exchange.documents.write` |
+| `remove_label` | Removes a label from documents. | `exchange.documents.write` |
 | `prepare_send` | Checks a document the way a send would, without sending it, and returns a summary and a handle to send it with. | `exchange.documents.send` |
 | `send_document` | Sends a document `prepare_send` prepared, with its handle. | `exchange.documents.send` |
 
-The assistant only sees the tools its access allows. Only `prepare_send` and `send_document` change anything in Recommand; the others only read.
+## Downloading documents
+
+`download_document` doesn't return the file itself. It returns a link for you to open, which works for 15 minutes without signing in, for anyone who has it, so only share it with people who may see the document. After 15 minutes the link stops working, and the assistant can make a new one. A document that has no rendering or no XML says so, and names the formats it does have.
 
 ## Sending documents
 
