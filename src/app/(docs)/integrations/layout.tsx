@@ -1,13 +1,16 @@
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import type { ReactNode } from "react";
-import { integrationsSource } from "@/lib/source";
+import { guidesTree } from "@/components/guides/guides-tree";
 
+/** Integrations are part of Guides, so they share its sidebar. */
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <DocsLayout
-      tree={integrationsSource.pageTree}
+      tree={guidesTree()}
       nav={{ title: false }}
       searchToggle={{ enabled: false }}
+      themeSwitch={{ enabled: false }}
+      sidebar={{ collapsible: false }}
     >
       {children}
     </DocsLayout>

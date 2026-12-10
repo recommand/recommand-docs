@@ -1,0 +1,247 @@
+---
+title: Quickstart
+description: Send your first invoice from a playground team. A playground works like production but delivers nothing, so you can try everything without consequences.
+---
+
+<BeforeYouStart>
+- A Recommand account: [sign up](https://app.recommand.eu/signup) if you do not have one yet
+- A terminal with curl, Node.js 18 or later, or Python with `requests`
+- Nothing else: no live company and no real customer
+</BeforeYouStart>
+
+<div className='fd-steps [&_h3]:fd-step'>
+
+### Create a playground team and an API key
+
+In [Console](https://app.recommand.eu), create a new team and choose **Playground**. Then open **API keys** in that team, create a key of type `basic`, and keep the key and the secret at hand: the secret is shown only once.
+
+Check that the key works. The [verify authentication endpoint](/reference/authentication/verify-auth) answers `{"success": true}`, or 401 when the key or secret is wrong.
+
+<Tabs items={['cURL', 'JavaScript', 'Python']} groupId="language" persist>
+  <Tab value="cURL">
+
+```bash
+export API_KEY="key_xxx"
+export API_SECRET="secret_xxx"
+
+curl https://app.recommand.eu/api/core/auth/verify -u "$API_KEY:$API_SECRET"
+```
+
+  </Tab>
+  <Tab value="JavaScript">
+
+```javascript
+const auth =
+  "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64");
+
+const res = await fetch("https://app.recommand.eu/api/core/auth/verify", {
+  headers: { Authorization: auth },
+});
+console.log(await res.json()); // { success: true }
+```
+
+  </Tab>
+  <Tab value="Python">
+
+```python
+import requests
+
+auth = ("key_xxx", "secret_xxx")
+
+res = requests.get("https://app.recommand.eu/api/core/auth/verify", auth=auth)
+print(res.json())  # {'success': True}
+```
+
+  </Tab>
+</Tabs>
+
+### Add a company
+
+Every document is sent from a company in your team. Create one with the [create company endpoint](/reference/companies/create-company) and keep the `id` of the company in the response.
+
+<Tabs items={['cURL', 'JavaScript', 'Python']} groupId="language" persist>
+  <Tab value="cURL">
+
+```bash
+curl https://app.recommand.eu/api/v1/companies \
+  -u "$API_KEY:$API_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Noordkaai Logistics NV",
+    "address": "Kaaistraat 12",
+    "postalCode": "2000",
+    "city": "Antwerpen",
+    "country": "BE",
+    "enterpriseNumber": "0477889997",
+    "vatNumber": "BE0477889997"
+  }'
+
+# { "success": true, "company": { "id": "c_01KBM9S346Q3D25VT4F5V37E3S", ... }, ... }
+```
+
+  </Tab>
+  <Tab value="JavaScript">
+
+```javascript
+const res = await fetch("https://app.recommand.eu/api/v1/companies", {
+  method: "POST",
+  headers: { Authorization: auth, "Content-Type": "application/json" },
+  body: JSON.stringify({
+    name: "Noordkaai Logistics NV",
+    address: "Kaaistraat 12",
+    postalCode: "2000",
+    city: "Antwerpen",
+    country: "BE",
+    enterpriseNumber: "0477889997",
+    vatNumber: "BE0477889997",
+  }),
+});
+const { company } = await res.json();
+console.log(company.id); // c_01KBM9S346Q3D25VT4F5V37E3S
+```
+
+  </Tab>
+  <Tab value="Python">
+
+```python
+res = requests.post(
+    "https://app.recommand.eu/api/v1/companies",
+    auth=auth,
+    json={
+        "name": "Noordkaai Logistics NV",
+        "address": "Kaaistraat 12",
+        "postalCode": "2000",
+        "city": "Antwerpen",
+        "country": "BE",
+        "enterpriseNumber": "0477889997",
+        "vatNumber": "BE0477889997",
+    },
+)
+company = res.json()["company"]
+print(company["id"])  # c_01KBM9S346Q3D25VT4F5V37E3S
+```
+
+  </Tab>
+</Tabs>
+
+### Verify the company
+
+Every company is [verified](/docs/company-verification) before it can send or receive documents, also in a playground. The response to the previous call carries a `verificationUrl`. Open it in your browser: in a playground the identity check is simulated, so you only choose **Accept**. In a live team, the [country guides](/getting-started) walk you through the real check.
+
+### Send a test invoice
+
+Send an invoice from your new company to itself. In a playground, a company in the same team receives the document, so you see both sides: the invoice it sent and the invoice it received. Use the company's Peppol address as the recipient: for a Belgian company, `0208` followed by its enterprise number.
+
+<Tabs items={['cURL', 'JavaScript', 'Python']} groupId="language" persist>
+  <Tab value="cURL">
+
+```bash
+export COMPANY_ID="c_01KBM9S346Q3D25VT4F5V37E3S"
+
+curl https://app.recommand.eu/api/v1/$COMPANY_ID/send \
+  -u "$API_KEY:$API_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "recipient": "0208:0477889997",
+    "documentType": "invoice",
+    "document": {
+      "invoiceNumber": "TEST-0001",
+      "buyer": {
+        "name": "Noordkaai Logistics NV",
+        "street": "Kaaistraat 12",
+        "city": "Antwerpen",
+        "postalZone": "2000",
+        "country": "BE"
+      },
+      "lines": [
+        {
+          "name": "Pallet racking, 4 levels",
+          "quantity": "6",
+          "netPriceAmount": "420.00",
+          "vat": { "percentage": "21.00" }
+        }
+      ]
+    }
+  }'
+```
+
+  </Tab>
+  <Tab value="JavaScript">
+
+```javascript
+const companyId = "c_01KBM9S346Q3D25VT4F5V37E3S";
+
+const res = await fetch(`https://app.recommand.eu/api/v1/${companyId}/send`, {
+  method: "POST",
+  headers: { Authorization: auth, "Content-Type": "application/json" },
+  body: JSON.stringify({
+    recipient: "0208:0477889997",
+    documentType: "invoice",
+    document: {
+      invoiceNumber: "TEST-0001",
+      buyer: {
+        name: "Noordkaai Logistics NV",
+        street: "Kaaistraat 12",
+        city: "Antwerpen",
+        postalZone: "2000",
+        country: "BE",
+      },
+      lines: [
+        {
+          name: "Pallet racking, 4 levels",
+          quantity: "6",
+          netPriceAmount: "420.00",
+          vat: { percentage: "21.00" },
+        },
+      ],
+    },
+  }),
+});
+console.log(await res.json());
+```
+
+  </Tab>
+  <Tab value="Python">
+
+```python
+company_id = "c_01KBM9S346Q3D25VT4F5V37E3S"
+
+res = requests.post(
+    f"https://app.recommand.eu/api/v1/{company_id}/send",
+    auth=auth,
+    json={
+        "recipient": "0208:0477889997",
+        "documentType": "invoice",
+        "document": {
+            "invoiceNumber": "TEST-0001",
+            "buyer": {
+                "name": "Noordkaai Logistics NV",
+                "street": "Kaaistraat 12",
+                "city": "Antwerpen",
+                "postalZone": "2000",
+                "country": "BE",
+            },
+            "lines": [
+                {
+                    "name": "Pallet racking, 4 levels",
+                    "quantity": "6",
+                    "netPriceAmount": "420.00",
+                    "vat": {"percentage": "21.00"},
+                }
+            ],
+        },
+    },
+)
+print(res.json())
+```
+
+  </Tab>
+</Tabs>
+
+You did not send a seller: it defaults to the sending company. Recommand calculates the totals, builds the UBL and validates it. Open the document in [Console](https://app.recommand.eu) to see both sides, or follow the [sending invoices guide](/docs/sending-invoices) for every field you can set.
+
+</div>
+
+<GoLive>
+  Going live depends on how many companies you set up, where they are registered and which way your documents flow. Answer three questions and get only the steps that apply to you.
+</GoLive>

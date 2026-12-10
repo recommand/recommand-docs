@@ -1,14 +1,9 @@
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import type { ReactNode } from "react";
 
+/**
+ * The changelog renders its own full-width timeline and entry pages under the
+ * shared docs header, so it needs no sidebar layout.
+ */
 export default function Layout({ children }: { children: ReactNode }) {
-  return (
-    <DocsLayout
-      tree={{ name: "", children: [] }}
-      nav={{ enabled: false }}
-      sidebar={{ enabled: false }}
-    >
-      {children}
-    </DocsLayout>
-  );
+  return <>{children}</>;
 }

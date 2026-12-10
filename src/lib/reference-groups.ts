@@ -30,9 +30,9 @@ export const referenceGroupNames: Record<string, string> = {
   recipients: "Recipients",
   documents: "Documents",
   companies: "Companies",
-  "company-identifiers": "Company Identifiers",
-  "company-document-types": "Company Document Types",
-  "company-notification-email-addresses": "Notification Emails",
+  "company-identifiers": "Company identifiers",
+  "company-document-types": "Company document types",
+  "company-notification-email-addresses": "Notification emails",
   playgrounds: "Playgrounds",
   labels: "Labels",
   suppliers: "Suppliers",
@@ -60,3 +60,32 @@ export const referenceGroupDescriptions: Record<string, string> = {
   webhooks: "Configure webhook endpoints for real-time event notifications.",
   models: "Data models shared across requests and responses.",
 };
+
+/*
+ * The root of the reference sidebar: the overview page, then the groups
+ * developers use most laid open under a heading with their endpoints listed,
+ * then the rest as folders under "More resources". The generator writes this as content/reference/
+ * meta.json, so every group in referenceGroupOrder must appear here once.
+ */
+export const referenceSidebarPages = [
+  "[Overview](/reference)",
+  "---Sending---",
+  "...sending",
+  "---Recipients---",
+  "...recipients",
+  "---Documents---",
+  "...documents",
+  "---More resources---",
+  "companies",
+  "company-identifiers",
+  "company-document-types",
+  "company-notification-email-addresses",
+  "webhooks",
+  "labels",
+  "customers",
+  "suppliers",
+  "playgrounds",
+  "reporting",
+  "authentication",
+  "models",
+];

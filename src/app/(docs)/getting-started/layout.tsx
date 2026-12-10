@@ -1,19 +1,10 @@
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import type { ReactNode } from "react";
 
 /**
- * Same shape as the changelog: DocsPage chrome (table of contents, prose width)
- * without a sidebar tree, since the guide's navigation is the selector at the
- * top of the page.
+ * The country guides draw their own columns: the hub pages are full width
+ * under the top bar, and a guide has its own step list instead of the docs
+ * sidebar. So no fumadocs docs layout here.
  */
 export default function Layout({ children }: { children: ReactNode }) {
-  return (
-    <DocsLayout
-      tree={{ name: "", children: [] }}
-      nav={{ enabled: false }}
-      sidebar={{ enabled: false }}
-    >
-      {children}
-    </DocsLayout>
-  );
+  return <div className="relative flex w-full flex-1 flex-col">{children}</div>;
 }

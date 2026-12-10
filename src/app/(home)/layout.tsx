@@ -1,11 +1,14 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import type { ReactNode } from "react";
-import { baseOptions, chromeClassName } from "@/lib/layout.shared";
+import { DocsFooter } from "@/components/shell/docs-footer";
+import { DocsHeader } from "@/components/shell/docs-header";
+import { baseOptions } from "@/lib/layout.shared";
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <HomeLayout {...baseOptions()} className={chromeClassName}>
+    <HomeLayout {...baseOptions()} slots={{ header: DocsHeader }}>
       {children}
+      <DocsFooter />
     </HomeLayout>
   );
 }

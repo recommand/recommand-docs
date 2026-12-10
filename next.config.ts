@@ -39,6 +39,8 @@ const acceptsMarkdown = [
 const nextConfig: NextConfig = {
   output: "standalone",
   reactStrictMode: true,
+  // @recommand/brand ships TypeScript source.
+  transpilePackages: ["@recommand/brand"],
   turbopack: {
     resolveAlias: {
       "@/.source/*": "./.source/*",

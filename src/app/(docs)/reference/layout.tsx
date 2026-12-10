@@ -8,6 +8,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       tree={referenceSource.pageTree}
       nav={{ title: false }}
       searchToggle={{ enabled: false }}
+      themeSwitch={{ enabled: false }}
+      sidebar={{ collapsible: false }}
     >
       {children}
     </DocsLayout>
