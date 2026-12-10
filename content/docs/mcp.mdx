@@ -1,9 +1,17 @@
 ---
-title: Connecting AI assistants
+title: MCP server
 description: Connect an AI assistant, such as Claude, ChatGPT, Cursor or Claude Code, to Recommand through its MCP server, so it can read your companies and documents, look recipients up and send documents once you approve them.
 ---
 
-Recommand serves an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work with your Recommand teams. It can list your companies, find, read and download the documents you sent and received, label them and mark them as read, check whether a recipient can receive documents over Peppol, and send documents once you approve them. It acts with the access you give it, and only sends when you give it permission to.
+Recommand serves an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude or ChatGPT can work with your Recommand teams. Once it's connected, you can ask it things like:
+
+- "Which invoices did we receive last week that nobody has read yet?"
+- "Download the PDF of the last invoice from Acme Supplies."
+- "Can Northwind Traders receive invoices over Peppol?"
+- "Label every unread invoice from this month as *to approve*."
+- "Send a credit note of €120 to Northwind Traders for invoice INV-2026-118."
+
+It acts with the access you give it, and only sends a document after you approve it.
 
 ## Adding the server
 
@@ -18,12 +26,12 @@ Add it to your assistant as a remote MCP server, often called a custom connector
 <Tabs items={['Claude', 'ChatGPT', 'Claude Code', 'Cursor', 'VS Code', 'Codex']} groupId="mcp-client" persist>
   <Tab value="Claude">
 
-In Claude, open **Settings → Connectors**, choose **Add custom connector**, and paste the URL above. Claude opens Recommand to sign in when you first connect.
+In Claude, open **Customize → Connectors** (**Settings → Connectors** in some versions), choose **Add custom connector**, and paste the URL above. Leave the OAuth fields empty. Claude opens Recommand to sign in when you first connect. In a Team or Enterprise organization, an owner adds the connector and every member then connects with their own account.
 
   </Tab>
   <Tab value="ChatGPT">
 
-In ChatGPT, add a custom app or connector under **Settings → Apps**, with the URL above and OAuth as its authentication. ChatGPT opens Recommand to sign in when you first connect.
+In ChatGPT, turn on **Developer mode** under **Settings → Apps → Advanced settings**, then create an app with the URL above and OAuth as its authentication. ChatGPT opens Recommand to sign in when you first connect. In a Business or Enterprise workspace, an admin has to allow custom connectors first.
 
   </Tab>
   <Tab value="Claude Code">
@@ -76,13 +84,11 @@ codex mcp login recommand
   </Tab>
 </Tabs>
 
-The server answers the stateless `2026-07-28` version of the protocol and, for assistants that still need it, the `2025` handshake.
-
 ## Signing in
 
-Most assistants connect through OAuth. They send you to Recommand, where you sign in, tick the teams the assistant gets and the permissions it gets there, and return to the assistant. It works like [connecting any other app](/docs/connecting-apps), with a token meant for the MCP server only: it doesn't work on the API, and an API token doesn't work here. The server describes itself as a protected resource at `https://app.recommand.eu/.well-known/oauth-protected-resource/mcp`, which is where assistants find out how to sign in.
+Most assistants connect through OAuth. They send you to Recommand, where you sign in, tick the teams the assistant gets and the permissions it gets there, and return to the assistant. It works like [connecting any other app](/docs/oauth), with a token meant for the MCP server only: it doesn't work on the API, and an API token doesn't work here. The server describes itself as a protected resource at `https://app.recommand.eu/.well-known/oauth-protected-resource/mcp`, which is where assistants find out how to sign in.
 
-`exchange.documents.send` starts unticked when you [connect the assistant](/docs/connecting-apps#asking-the-user-for-access), so it can only send documents when you tick it.
+`exchange.documents.send` starts unticked when you [connect the assistant](/docs/oauth#asking-the-user-for-access), so it can only send documents when you tick it.
 
 An assistant can also use an [API key](/docs/authentication#api-key-authentication), when it lets you set the `Authorization` header. The key acts in its own team, with its own [permissions](/docs/authentication#api-key-permissions):
 
@@ -91,7 +97,7 @@ claude mcp add --transport http recommand https://app.recommand.eu/mcp \
   --header "Authorization: Basic <base64 of key_xxx:secret_xxx>"
 ```
 
-Your account page lists the assistants you connected, with the teams and permissions each holds, and disconnects any of them straight away.
+The account page in Console lists the assistants you connected, with the teams and permissions each holds, and disconnects any of them straight away.
 
 ## Teams
 
@@ -141,4 +147,5 @@ A handle is valid for 15 minutes, and only for the team and company it was prepa
 
 - Lists come a page at a time, and so do the lines of a long document. A result over 50,000 characters is refused with a hint to ask for less, so one call can't fill the assistant's context. For a tool that changes something, the call still does its work and only the result is left out.
 - Every call checks the team and the permission again, so access you take away ends at once.
+- The server answers the stateless `2026-07-28` version of the protocol and, for assistants that still need it, the `2025` handshake.
 - A refused call comes back as an error the assistant can read, with a `code` such as `team_required`, `insufficient_permission`, `invalid_input`, `not_found` or, for a handle that's too old to send, `expired`.

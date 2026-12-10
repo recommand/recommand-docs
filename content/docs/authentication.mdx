@@ -6,17 +6,17 @@ description: Learn how to authenticate with the Recommand Peppol API using Basic
 This guide explains how to authenticate with the Recommand Peppol API using our supported methods.
 
 <Callout type="warn" title="Keep your API secret safe">
-  Your API secret is shown only once in the dashboard. Store it securely. If you
+  Your API secret is shown only once in Console. Store it securely. If you
   lose it, generate a new key pair and revoke the old one.
 </Callout>
 
-## Authentication Methods
+## Authentication methods
 
-The Recommand Peppol API supports multiple authentication methods for different use cases. To let other people connect your app to their teams, see [Connecting apps with OAuth](/docs/connecting-apps).
+The Recommand Peppol API supports multiple authentication methods for different use cases. To let other people connect your app to their teams, see [OAuth for apps](/docs/oauth).
 
-## API Key Authentication
+## API key authentication
 
-### Basic API Keys
+### Basic API keys
 
 Basic API keys use HTTP Basic Authentication. The API key ID is used as the username and the secret as the password.
 
@@ -28,7 +28,7 @@ Authorization: Basic <base64(apiKeyId:secret)>
 
 **Creating a Basic API Key:**
 
-1. Navigate to the API Keys section in the dashboard
+1. Navigate to the API Keys section in Console
 2. Create a new API key with type `basic`
 3. Store the returned `secret` securely (it's only shown once)
 
@@ -120,7 +120,7 @@ curl_close($ch);
   </Tab>
 </Tabs>
 
-### JWT API Keys
+### JWT API keys
 
 JWT API keys use Bearer token authentication. The JWT token is provided directly in the Authorization header.
 
@@ -132,7 +132,7 @@ Authorization: Bearer <jwt-token>
 
 **Creating a JWT API Key:**
 
-1. Navigate to the API Keys section in the dashboard
+1. Navigate to the API Keys section in Console
 2. Create a new API key with type `jwt`
 3. Use the returned `jwt` token in your requests
 
@@ -210,11 +210,11 @@ curl_close($ch);
   JWT API keys have expiration dates and must be refreshed when they expire.
 </Callout>
 
-## API Key Permissions
+## API key permissions
 
 Every API key has its own permissions, so a key can do what the tool using it needs and nothing more. A key for a script that fetches incoming invoices, for example, can read documents without being able to send them, change companies or manage other keys.
 
-- **Choosing permissions**: when you create a key in the API Keys section of the web app, open **Permissions** and tick the ones the key needs. All of your own permissions are ticked by default. To change them later, open the key: its details list them under **API key permissions**.
+- **Choosing permissions**: when you create a key in the API Keys section of Console, open **Permissions** and tick the ones the key needs. All of your own permissions are ticked by default. To change them later, open the key: its details list them under **API key permissions**.
 - **Never more than its creator**: a key can only hold permissions its creator has. If the creator loses a permission, or leaves the team, the key loses it too. A permission the creator gets later isn't added to their existing keys; add it to a key when it needs it.
 - **Only in its own team**: a key's permissions apply in the team it was created in.
 - **One permission per operation**: each operation on a team's data needs one permission, which the [API reference](/reference) names in its `403` response. Lookups that don't touch a team's data, such as checking whether a participant is on the Peppol network, need none.
@@ -238,7 +238,7 @@ A request whose key lacks the permission it needs gets a `403`, with `code` set 
   creator's permissions, so they keep working as before.
 </Callout>
 
-## OAuth2 with JWT Assertion
+## OAuth2 with JWT assertion
 
 <Callout type="info" title="Enterprise only">
   OAuth2 with JWT assertion is only available for enterprise customers on
@@ -281,7 +281,7 @@ Content-Type: application/x-www-form-urlencoded
 }
 ```
 
-The access token carries the permissions the user named in the assertion holds as a member of your team, and never a Recommand admin's access. It can't carry the permissions no app can get: managing the team, seeing or managing its API keys, seeing or setting up its integrations, seeing its webhooks, and moving Peppol identifiers between access points. For those, get an API key instead, as described below. The access token expires with the assertion. There is no refresh token: sign a new assertion instead. The token is a JWT whose signature can be checked as described in [Connecting apps with OAuth](/docs/connecting-apps#calling-the-api).
+The access token carries the permissions the user named in the assertion holds as a member of your team, and never a Recommand admin's access. It can't carry the permissions no app can get: managing the team, seeing or managing its API keys, seeing or setting up its integrations, seeing its webhooks, and moving Peppol identifiers between access points. For those, get an API key instead, as described below. The access token expires with the assertion. There is no refresh token: sign a new assertion instead. The token is a JWT whose signature can be checked as described in [OAuth for apps](/docs/oauth#calling-the-api).
 
 **Using the Access Token:**
 
@@ -336,12 +336,12 @@ curl -H "Authorization: Bearer <access_token>" https://app.recommand.eu/api/v1/c
 
 The key acts with the permissions of the user named in the assertion, and expires with the assertion. The assertion's `aud` is `https://app.recommand.eu/api/core/oauth2/token`.
 
-### Enabling OAuth2 with JWT Assertion
+### Enabling OAuth2 with JWT assertion
 
 To enable OAuth2 with JWT assertion for your team, contact support and provide the following information.
 Keep in mind this feature is only available for enterprise customers on request.
 
-- **Team ID**: Your team identifier (found in the API Keys section of the dashboard)
+- **Team ID**: Your team identifier (found in the API Keys section of Console)
 - **JWKS (JSON Web Key Set)**: A JSON document containing your public key(s) in JWKS format. The public key(s) will be used to verify the JWT assertions you sign with your corresponding private key(s).
 
 The JWKS should follow the [RFC 7517](https://datatracker.ietf.org/doc/html/rfc7517) specification and contain at least one RSA public key (for RS256 algorithm). The JWKS MUST only contain the public portion of the RSA keys. Example JWKS structure:
@@ -363,7 +363,7 @@ The JWKS should follow the [RFC 7517](https://datatracker.ietf.org/doc/html/rfc7
 
 Once enabled, standard API key creation will be disabled for your team, and you'll be able to use OAuth2 with JWT assertion for authentication.
 
-## Security Best Practices
+## Security best practices
 
 1. Environment variables: Store keys as environment variables or in a secure vault.
 2. Separate keys: Use different keys for development, testing, and production.
@@ -385,10 +385,10 @@ If you receive a 401 Unauthorized response:
 
 If you receive a 403 response with `code` set to `insufficient_permission`, the key is valid but lacks the permission the message names:
 
-- Add the permission to the key in the API Keys section of the web app
+- Add the permission to the key in the API Keys section of Console
 - If the permission isn't available to you, ask a team member who manages the team to grant it to you first
 
-## Next Steps
+## Next steps
 
 <Cards>
   <Card href="/docs/ubl-format-guide" title="UBL Format Guide">

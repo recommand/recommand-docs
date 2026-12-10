@@ -1,3 +1,4 @@
+import { compareChangelog } from "@/lib/changelog-order";
 import { changelogSource } from "@/lib/source";
 
 export type ChangelogEntry = {
@@ -19,13 +20,18 @@ export function toIsoDate(date: unknown): string | null {
 export function getChangelogEntries(): ChangelogEntry[] {
   return changelogSource
     .getPages()
+    .sort((a, b) =>
+      compareChangelog(
+        { date: a.data.date, slug: a.slugs.at(-1) ?? "" },
+        { date: b.data.date, slug: b.slugs.at(-1) ?? "" },
+      ),
+    )
     .map((page) => ({
       title: page.data.title,
       description: page.data.description,
       url: page.url,
       date: toIsoDate(page.data.date),
-    }))
-    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    }));
 }
 
 export type MonthGroup = {

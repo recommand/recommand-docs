@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CodeSample } from "@/components/home/code-sample";
 import { SearchTrigger } from "@/components/search-trigger";
+import { compareChangelog } from "@/lib/changelog-order";
 import { cn } from "@/lib/cn";
 import { markdownToPlainText } from "@/lib/markdown-text";
 import { openGraphFor } from "@/lib/seo";
@@ -190,7 +191,7 @@ const tools: {
   {
     title: "MCP server",
     body: "Let an AI assistant look up recipients and send documents.",
-    href: "/docs/connecting-ai-assistants",
+    href: "/docs/mcp",
     detail: "app.recommand.eu/mcp",
   },
   {
@@ -211,11 +212,12 @@ const tools: {
 
 function getLatestChanges() {
   return [...changelogSource.getPages()]
-    .sort((a, b) => {
-      const dateA = a.data.date ? new Date(a.data.date).getTime() : 0;
-      const dateB = b.data.date ? new Date(b.data.date).getTime() : 0;
-      return dateB - dateA;
-    })
+    .sort((a, b) =>
+      compareChangelog(
+        { date: a.data.date, slug: a.slugs.at(-1) ?? "" },
+        { date: b.data.date, slug: b.slugs.at(-1) ?? "" },
+      ),
+    )
     .slice(0, 3)
     .map((page) => ({
       title: page.data.title,

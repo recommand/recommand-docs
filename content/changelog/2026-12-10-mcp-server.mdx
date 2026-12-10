@@ -1,5 +1,5 @@
 ---
-title: Connecting AI assistants through MCP
+title: An MCP server for AI assistants
 description: AI assistants such as Claude, ChatGPT and Claude Code can now connect to Recommand through its MCP server, to read, download and label your documents, look recipients up and send documents.
 date: 2026-12-10
 ---
@@ -8,7 +8,7 @@ An AI assistant that worked with Recommand had to call the API itself, with an A
 
 ### What changed
 
-- **An MCP server** at `https://app.recommand.eu/mcp`: add it to your assistant as a remote MCP server, sign in to Recommand, and choose the teams and permissions it gets. See [Connecting AI assistants](/docs/connecting-ai-assistants).
+- **An MCP server** at `https://app.recommand.eu/mcp`: add it to your assistant as a remote MCP server, sign in to Recommand, and choose the teams and permissions it gets. See [MCP server](/docs/mcp).
 - **Tools to read**: list your companies, search and read your sent and received documents, download them as a PDF, XML or zip, and check whether a recipient can receive documents over Peppol.
 - **Tools to sort**: mark documents as read or unread, and add or remove labels.
 - **Tools to send**: the assistant prepares a document and shows you a summary, and only sends it once you approve. It needs the `exchange.documents.send` permission, which starts unticked when you connect it, and a retried send never goes out twice.

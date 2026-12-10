@@ -1,5 +1,5 @@
 ---
-title: Connecting apps with OAuth
+title: OAuth for apps
 description: Let users connect your app to their Recommand teams with OAuth 2.1, so it acts with the permissions they choose instead of an API key they copy.
 ---
 
@@ -86,7 +86,7 @@ https://app.recommand.eu/oauth/authorize
 
 - `code_challenge` is required, with the `S256` method.
 - `scope` lists the [permissions](/docs/authentication#api-key-permissions) your app asks for, separated by spaces. Without a `scope`, your app is offered every permission it can be granted.
-- `resource` names what the token is for ([RFC 8707, section 2](https://www.rfc-editor.org/rfc/rfc8707#section-2)): the API, `https://app.recommand.eu/api`, or the [MCP server](/docs/connecting-ai-assistants), `https://app.recommand.eu/mcp`. Without it, the token is for the API. A token only works on the resource it's for.
+- `resource` names what the token is for ([RFC 8707, section 2](https://www.rfc-editor.org/rfc/rfc8707#section-2)): the API, `https://app.recommand.eu/api`, or the [MCP server](/docs/mcp), `https://app.recommand.eu/mcp`. Without it, the token is for the API. A token only works on the resource it's for.
 
 The user signs in if needed and sees the consent screen. They tick the teams your app gets, one or more, and the permissions it gets there. Each team only gets the permissions the user holds in it.
 
@@ -174,13 +174,13 @@ curl -X POST "https://app.recommand.eu/api/core/oauth/revoke" \
 
 A refresh token ends the authorization it belongs to, with all its tokens, which is what signing out should do. An access token only ends itself. The endpoint answers `200` either way, also for a token it doesn't know.
 
-Users see the apps they connected on their account page, with the teams and permissions each one holds, and can disconnect any of them. Disconnecting ends every token your app holds for that user straight away, and so does resetting their password. Only the user, signed in to Recommand, can do this; their API keys can't.
+Users see the apps they connected on their account page in Console, with the teams and permissions each one holds, and can disconnect any of them. Disconnecting ends every token your app holds for that user straight away, and so does resetting their password. Only the user, signed in to Recommand, can do this; their API keys can't.
 
 ## Troubleshooting
 
 - **`401` with `WWW-Authenticate: Bearer ... error="invalid_token"`:** the token expired or access ended. Refresh it, or send the user through the authorization again.
 - **`403` with `WWW-Authenticate: Bearer ... error="insufficient_scope", scope="..."`:** your app lacks the permission named in `scope`, or the team isn't part of the grant. Ask the user for it with a new authorization request.
-- **`403` with `code` set to `insufficient_permission`, without `insufficient_scope`:** the operation needs a permission no app can get; see [Which permissions an app can get](#which-permissions-an-app-can-get). The user can do it in the web app instead.
+- **`403` with `code` set to `insufficient_permission`, without `insufficient_scope`:** the operation needs a permission no app can get; see [Which permissions an app can get](#which-permissions-an-app-can-get). The user can do it in Console instead.
 - **`400` with `code` set to `team_required`:** the grant covers several teams, and the request doesn't name a team or anything of one. Send the `Recommand-Team` header; see [Calling the API](#calling-the-api).
 - **`400` with `code` set to `team_mismatch`:** the `Recommand-Team` header names another team than the path. Leave the header out, or name the team of what the path names.
 - **`404` for a request with `Recommand-Team`:** the header names a team your app wasn't granted, or, for an API key, another team than its own.
