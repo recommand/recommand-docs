@@ -5,7 +5,7 @@ import { Breadcrumb } from "@/components/faq/breadcrumb";
 import { questionCount } from "@/components/faq/count";
 import { SupportBox } from "@/components/faq/support-box";
 import { getCategories, getFaqCategories } from "@/lib/faq";
-import { openGraphFor } from "@/lib/seo";
+import { pageSeo } from "@/lib/seo";
 import { FaqArticleShell } from "../faq-ui";
 
 export function generateStaticParams() {
@@ -21,7 +21,7 @@ export async function generateMetadata(props: {
   return {
     title: `FAQ - ${label}`,
     description: `Frequently asked questions about ${label} with the Recommand Peppol API, answered briefly with links to the relevant guides.`,
-    openGraph: openGraphFor(`/faq/${category}`),
+    ...pageSeo(`/faq/${category}`),
   };
 }
 

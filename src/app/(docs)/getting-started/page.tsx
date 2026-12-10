@@ -15,7 +15,7 @@ import {
   guideUrl,
   SITE_URL,
 } from "@/lib/country-guides-data";
-import { openGraphFor } from "@/lib/seo";
+import { pageSeo } from "@/lib/seo";
 import { GuidePicker } from "./guide-picker";
 import { Eyebrow } from "./guide-ui";
 
@@ -26,8 +26,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: GUIDE_BASE_URL },
-  openGraph: openGraphFor(GUIDE_BASE_URL, { title, description }),
+  ...pageSeo(GUIDE_BASE_URL, { title, description }),
 };
 
 export default function GettingStartedIndex() {

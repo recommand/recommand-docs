@@ -8,7 +8,7 @@ import { SupportBox } from "@/components/faq/support-box";
 import { getMDXComponents } from "@/components/mdx-components";
 import { PageActions } from "@/components/page-actions";
 import { getFaqCategories } from "@/lib/faq";
-import { bodyText, metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
+import { bodyText, metaDescription, pageSeo, pageTitle } from "@/lib/seo";
 import { faqSource } from "@/lib/source";
 import { FaqArticleShell } from "../../faq-ui";
 
@@ -31,7 +31,11 @@ export async function generateMetadata(props: {
       page.data.excerpt || page.data.description,
       ...bodyText(page.data.structuredData),
     ),
-    openGraph: openGraphFor(page.url),
+    ...pageSeo(page.url, {
+      title: page.data.title,
+      type: "article",
+      image: "page",
+    }),
   };
 }
 

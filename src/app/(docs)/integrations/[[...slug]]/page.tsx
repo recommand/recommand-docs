@@ -11,11 +11,13 @@ import { GuidePager } from "@/components/guides/guide-pager";
 import { GuideToc } from "@/components/guides/guide-toc";
 import { PageFeedback } from "@/components/guides/page-feedback";
 import { integrationFacts } from "@/components/integrations/facts";
+import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx-components";
 import { PageActions } from "@/components/page-actions";
 import { PageBar } from "@/components/shell/page-bar";
-import { bodyText, metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
+import { bodyText, metaDescription, pageSeo, pageTitle } from "@/lib/seo";
 import { integrationsSource } from "@/lib/source";
+import { techArticle } from "@/lib/structured-data";
 
 /* Logo lookup by frontmatter `icon` id (assets in public/integrations/). */
 const integrationLogos: Record<string, string> = {
@@ -221,6 +223,16 @@ export default async function Page(props: {
       tableOfContentPopover={{ enabled: true, component: <PageBar /> }}
       toc={page.data.toc}
     >
+      <JsonLd
+        data={techArticle({
+          title: page.data.title,
+          description: page.data.description,
+          trail: [
+            { name: "Integrations", path: "/integrations" },
+            { name: integrationName(page.data.title), path: page.url },
+          ],
+        })}
+      />
       <header className="flex flex-col gap-6">
         <Breadcrumb current={integrationName(page.data.title)} />
         <div className="flex flex-col gap-4">
@@ -270,6 +282,10 @@ export async function generateMetadata(props: {
       page.data.description,
       ...bodyText(page.data.structuredData),
     ),
-    openGraph: openGraphFor(page.url),
+    ...pageSeo(page.url, {
+      title: page.data.title,
+      type: "article",
+      image: "page",
+    }),
   };
 }

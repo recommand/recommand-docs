@@ -17,7 +17,7 @@ import {
   guideUrl,
   SITE_URL,
 } from "@/lib/country-guides-data";
-import { metaDescription, openGraphFor } from "@/lib/seo";
+import { metaDescription, pageSeo } from "@/lib/seo";
 import { GuidePicker } from "../guide-picker";
 import { Breadcrumbs, Eyebrow } from "../guide-ui";
 
@@ -170,7 +170,11 @@ export async function generateMetadata(props: {
   return {
     title,
     description: metaDescription(description),
-    alternates: { canonical: countryUrl(country) },
-    openGraph: openGraphFor(countryUrl(country), { title, description }),
+    ...pageSeo(countryUrl(country), {
+      title,
+      description,
+      type: "article",
+      image: "page",
+    }),
   };
 }

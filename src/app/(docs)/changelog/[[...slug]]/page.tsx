@@ -13,11 +13,13 @@ import { withInlineCode } from "@/components/changelog/inline-code";
 import { RssButton } from "@/components/changelog/rss-button";
 import { Breadcrumb } from "@/components/faq/breadcrumb";
 import { Pager } from "@/components/faq/pager";
+import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx-components";
 import { PageActions } from "@/components/page-actions";
 import { PageField } from "@/components/shell/page-field";
-import { bodyText, metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
+import { bodyText, metaDescription, pageSeo, pageTitle } from "@/lib/seo";
 import { changelogSource } from "@/lib/source";
+import { changelogPosting } from "@/lib/structured-data";
 
 const eyebrow =
   "text-web-eyebrow uppercase tracking-eyebrow text-muted-foreground";
@@ -136,6 +138,14 @@ export default async function Page(props: {
 
   return (
     <div className="relative">
+      <JsonLd
+        data={changelogPosting({
+          title: page.data.title,
+          description: page.data.description,
+          path: page.url,
+          datePublished: isoDate,
+        })}
+      />
       <PageField />
       <article className="relative mx-auto flex w-full max-w-[816px] flex-col gap-6 px-5 pt-10 pb-24 md:px-12">
         <Breadcrumb
@@ -195,8 +205,9 @@ export async function generateMetadata(props: {
       title: "Changelog",
       description:
         "New features, improvements and fixes in the Recommand API, Console and the Peppol network, as they ship. Follow along on this page or through the RSS feed.",
-      openGraph: openGraphFor("/changelog"),
+      ...pageSeo("/changelog"),
       alternates: {
+        canonical: "/changelog",
         types: {
           "application/rss+xml": [
             {
@@ -217,6 +228,11 @@ export async function generateMetadata(props: {
       page.data.description,
       ...bodyText(page.data.structuredData),
     ),
-    openGraph: openGraphFor(page.url),
+    ...pageSeo(page.url, {
+      title: page.data.title,
+      type: "article",
+      image: "page",
+      publishedTime: toIsoDate(page.data.date) ?? undefined,
+    }),
   };
 }

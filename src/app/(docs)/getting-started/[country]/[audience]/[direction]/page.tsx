@@ -28,12 +28,7 @@ import {
   resolveAnswers,
   SITE_URL,
 } from "@/lib/country-guides";
-import {
-  defaultTwitter,
-  metaDescription,
-  openGraphFor,
-  pageTitle,
-} from "@/lib/seo";
+import { metaDescription, pageSeo, pageTitle } from "@/lib/seo";
 import { GuideSelector } from "../../../guide-selector";
 import { Breadcrumbs } from "../../../guide-ui";
 
@@ -297,8 +292,6 @@ export async function generateMetadata(props: {
   return {
     title: pageTitle(title),
     description: metaDescription(description),
-    alternates: { canonical: url },
-    openGraph: openGraphFor(url, { title, description, type: "article" }),
-    twitter: { ...defaultTwitter, title, description },
+    ...pageSeo(url, { title, description, type: "article", image: "page" }),
   };
 }

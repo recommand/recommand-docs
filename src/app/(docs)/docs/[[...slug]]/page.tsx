@@ -11,11 +11,13 @@ import { GuideToc } from "@/components/guides/guide-toc";
 import { guidesTree } from "@/components/guides/guides-tree";
 import { PageFeedback } from "@/components/guides/page-feedback";
 import { RelatedEndpoints } from "@/components/guides/related-endpoints";
+import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx-components";
 import { PageActions } from "@/components/page-actions";
 import { PageBar } from "@/components/shell/page-bar";
-import { bodyText, metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
+import { bodyText, metaDescription, pageSeo, pageTitle } from "@/lib/seo";
 import { docsSource } from "@/lib/source";
+import { techArticle } from "@/lib/structured-data";
 
 export default async function Page(props: {
   params: Promise<{ slug?: string[] }>;
@@ -48,6 +50,18 @@ export default async function Page(props: {
       }}
       className="max-w-[816px] gap-0 pt-8 md:px-12 md:pt-10 xl:px-12 xl:pt-10"
     >
+      <JsonLd
+        data={techArticle({
+          title: page.data.title,
+          description: page.data.description,
+          trail: [
+            { name: "Guides", path: "/docs" },
+            ...(page.url === "/docs"
+              ? []
+              : [{ name: page.data.title, path: page.url }]),
+          ],
+        })}
+      />
       <GuideHeader
         section={sectionOf(page.url)}
         title={page.data.title}
@@ -103,6 +117,10 @@ export async function generateMetadata(props: {
       page.data.description,
       ...bodyText(page.data.structuredData),
     ),
-    openGraph: openGraphFor(page.url),
+    ...pageSeo(page.url, {
+      title: page.data.title,
+      type: "article",
+      image: "page",
+    }),
   };
 }

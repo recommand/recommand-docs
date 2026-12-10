@@ -6,7 +6,7 @@ import { SearchTrigger } from "@/components/search-trigger";
 import { compareChangelog } from "@/lib/changelog-order";
 import { cn } from "@/lib/cn";
 import { markdownToPlainText } from "@/lib/markdown-text";
-import { openGraphFor } from "@/lib/seo";
+import { pageSeo } from "@/lib/seo";
 import { changelogSource } from "@/lib/source";
 import { OPENAPI_URL } from "@/lib/urls";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: "Peppol API Documentation",
   description:
     "Guides, API reference and country guides for sending and receiving documents over Peppol and email. Send your first invoice in the playground in minutes.",
-  openGraph: openGraphFor("/"),
+  ...pageSeo("/"),
 };
 
 /*

@@ -1,5 +1,6 @@
 import type { StructuredData } from "fumadocs-core/mdx-plugins";
 import type { Metadata } from "next";
+import { OG_IMAGE_SIZE, ogImageUrl } from "@/lib/og";
 
 const TITLE_SUFFIX = " - Recommand Docs";
 // Search results truncate titles past roughly 70 characters and descriptions
@@ -63,28 +64,88 @@ function withStop(text: string): string {
 }
 
 type OpenGraph = NonNullable<Metadata["openGraph"]>;
+type Twitter = NonNullable<Metadata["twitter"]>;
+
+/** Where the docs live; canonical URLs always point here, also on staging. */
+export const DOCS_ORIGIN = "https://docs.recommand.eu";
+
+const DEFAULT_IMAGE = {
+  url: "/og.png",
+  ...OG_IMAGE_SIZE,
+  alt: "Recommand Docs",
+};
 
 /**
  * Open Graph and Twitter defaults shared by every page. A page that sets its
  * own openGraph or twitter object replaces the layout's rather than merging
- * with it, so the helpers below spread these back in.
+ * with it, so pageSeo() below spreads these back in.
  */
 export const defaultOpenGraph = {
   siteName: "Recommand Docs",
   type: "website",
   locale: "en_BE",
-  images: ["/rcmd-opengraph.jpg"],
+  images: [DEFAULT_IMAGE],
 } satisfies OpenGraph;
 
 export const defaultTwitter = {
   card: "summary_large_image",
-  images: ["/rcmd-opengraph.jpg"],
-} satisfies NonNullable<Metadata["twitter"]>;
+  images: [DEFAULT_IMAGE],
+} satisfies Twitter;
 
-/** Open Graph for a page, naming its own URL as og:url. */
-export function openGraphFor(
-  url: string,
-  overrides: { title?: string; description?: string; type?: "article" } = {},
-): OpenGraph {
-  return { ...defaultOpenGraph, ...overrides, url };
+type PageSeoOptions = {
+  /** Page title, without the site suffix; also the image's alt text. */
+  title?: string;
+  description?: string;
+  /** Guides, endpoints, changelog entries and answers are articles. */
+  type?: "website" | "article";
+  /** Whether the page has its own Open Graph image (see src/lib/og.ts). */
+  image?: "page" | "default";
+  /** Publication date of a changelog entry. */
+  publishedTime?: string;
+};
+
+/**
+ * The canonical URL, Open Graph and Twitter metadata of a page at `path`.
+ * Spread into a page's metadata; `title` and `description` there still feed
+ * og:title and og:description when they are not given here.
+ */
+export function pageSeo(
+  path: string,
+  {
+    title,
+    description,
+    type = "website",
+    image = "default",
+    publishedTime,
+  }: PageSeoOptions = {},
+): Pick<Metadata, "alternates" | "openGraph" | "twitter"> {
+  const images = [
+    image === "page"
+      ? {
+          url: ogImageUrl(path),
+          ...OG_IMAGE_SIZE,
+          alt: title ?? "Recommand Docs",
+        }
+      : DEFAULT_IMAGE,
+  ];
+  const text = {
+    ...(title ? { title } : {}),
+    ...(description ? { description } : {}),
+  };
+  const openGraph: OpenGraph =
+    type === "article"
+      ? {
+          ...defaultOpenGraph,
+          ...text,
+          type: "article",
+          url: path,
+          images,
+          ...(publishedTime ? { publishedTime } : {}),
+        }
+      : { ...defaultOpenGraph, ...text, url: path, images };
+  return {
+    alternates: { canonical: path },
+    openGraph,
+    twitter: { ...defaultTwitter, ...text, images },
+  };
 }

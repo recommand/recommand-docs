@@ -4,13 +4,13 @@ import { SupportBox } from "@/components/faq/support-box";
 import { JsonLd } from "@/components/json-ld";
 import { PageField } from "@/components/shell/page-field";
 import { getFaqCategories } from "@/lib/faq";
-import { openGraphFor } from "@/lib/seo";
+import { pageSeo } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "FAQ",
   description:
     "Answers to common questions about Peppol and the Recommand API: addressing, sending, receiving, VAT, security, pricing and getting started.",
-  openGraph: openGraphFor("/faq"),
+  ...pageSeo("/faq"),
 };
 
 export default function FaqIndex() {

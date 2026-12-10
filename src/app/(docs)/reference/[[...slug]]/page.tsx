@@ -4,13 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ComponentProps } from "react";
 import { OpenAPIPage } from "@/components/api-page";
+import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx-components";
 import { PageBar } from "@/components/shell/page-bar";
 import { markdownToPlainText } from "@/lib/markdown-text";
 import { openapi } from "@/lib/openapi";
 import { referenceGroupNames } from "@/lib/reference-groups";
-import { metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
+import { metaDescription, pageSeo, pageTitle } from "@/lib/seo";
 import { referenceSource } from "@/lib/source";
+import { techArticle } from "@/lib/structured-data";
 import { ReferenceOverview } from "./overview";
 
 /*
@@ -56,6 +58,18 @@ export default async function Page(props: {
 
   return (
     <DocsPage full {...pageChrome(page.data.title)}>
+      <JsonLd
+        data={techArticle({
+          title: page.data.title,
+          description: page.data.description
+            ? markdownToPlainText(page.data.description)
+            : undefined,
+          trail: [
+            { name: "API reference", path: "/reference" },
+            { name: page.data.title, path: page.url },
+          ],
+        })}
+      />
       {!isEndpoint && (
         <header className="mx-auto flex w-full max-w-[1048px] flex-col gap-6">
           <nav
@@ -144,7 +158,11 @@ export async function generateMetadata(props: {
         : undefined,
       referenceContext(page.url, page.data.title),
     ),
-    openGraph: openGraphFor(page.url),
+    ...pageSeo(page.url, {
+      title: page.data.title,
+      type: "article",
+      image: "page",
+    }),
   };
 }
 
