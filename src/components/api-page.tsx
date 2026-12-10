@@ -18,6 +18,15 @@ codeUsages.add("curl", curl);
 codeUsages.add("js", javascript);
 codeUsages.add("python", python);
 
+function basicAuthHeader(value: unknown) {
+  const { username = "", password = "" } =
+    (value as { username?: string; password?: string } | null) ?? {};
+  if (!username && !password) {
+    return "Basic base64(your_api_key:your_api_secret)";
+  }
+  return `Basic ${btoa(`${username}:${password}`)}`;
+}
+
 /**
  * API reference page. A client component: the reference page preloads the
  * OpenAPI document on the server and passes it in (see
@@ -26,7 +35,12 @@ codeUsages.add("python", python);
  * The page keeps fumadocs-openapi's data model and schema rendering, and lays
  * an operation out with its own components (src/components/api/
  * operation-layout.tsx): parameters and responses on the left, request and
- * response samples in a sticky column on the right.
+ * response samples in a sticky column on the right, with the TypeScript
+ * definitions of fumadocs-openapi below them.
+ *
+ * The interactive playground is off: the API does not accept requests from
+ * the docs' origin, and relaying them through the docs would pass API keys
+ * through a second server.
  *
  * `shikiOptions` brands every highlight on the page with the same themes as
  * the rest of the docs (src/lib/code-theme.ts).
@@ -37,8 +51,17 @@ export const OpenAPIPage = createOpenAPIPage({
     SchemaUI: Schema,
   },
   codeUsages,
-  generateTypeScriptDefinitions: false,
-  playground: { enabled: false },
+  playground: {
+    enabled: false,
+    // With the key fields empty, request samples show where the credentials
+    // go instead of the encoding of an empty key.
+    transformAuthInputs: (fields) =>
+      fields.map((field) =>
+        field.scheme.type === "http" && field.scheme.scheme === "basic"
+          ? { ...field, mapOutput: basicAuthHeader }
+          : field,
+      ),
+  },
   shikiOptions: {
     themes: codeThemes,
   },

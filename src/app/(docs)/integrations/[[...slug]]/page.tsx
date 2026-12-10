@@ -13,6 +13,7 @@ import { PageFeedback } from "@/components/guides/page-feedback";
 import { integrationFacts } from "@/components/integrations/facts";
 import { getMDXComponents } from "@/components/mdx-components";
 import { PageActions } from "@/components/page-actions";
+import { PageBar } from "@/components/shell/page-bar";
 import { bodyText, metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
 import { integrationsSource } from "@/lib/source";
 
@@ -67,7 +68,7 @@ function Breadcrumb({ current }: { current?: string }) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground"
+      className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground max-xl:hidden"
     >
       <Link className="hover:text-ink" href="/docs">
         Guides
@@ -99,7 +100,7 @@ function IntegrationsIndex({
       className={pageClassName}
       footer={{ enabled: false }}
       tableOfContent={{ enabled: false }}
-      tableOfContentPopover={{ enabled: false }}
+      tableOfContentPopover={{ enabled: true, component: <PageBar /> }}
     >
       <header className="flex flex-col gap-6">
         <Breadcrumb />
@@ -217,7 +218,7 @@ export default async function Page(props: {
         toc: { provider: TOCProvider, main: GuideToc, popover: TOCPopover },
       }}
       tableOfContent={{ footer: <PageFeedback page={page.url} /> }}
-      tableOfContentPopover={{ header: null }}
+      tableOfContentPopover={{ enabled: true, component: <PageBar /> }}
       toc={page.data.toc}
     >
       <header className="flex flex-col gap-6">

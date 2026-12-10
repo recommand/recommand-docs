@@ -45,7 +45,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${schibsted.variable} ${geistMono.variable}`}>
+      <body
+        className={`${schibsted.variable} ${geistMono.variable} flex min-h-dvh flex-col`}
+      >
         <Providers>
           <RootProvider search={searchOptions} theme={{ enabled: true }}>
             {children}

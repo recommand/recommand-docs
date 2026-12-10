@@ -22,7 +22,7 @@ export function GuideHeader({
     <header className="flex flex-col gap-6">
       <nav
         aria-label="Breadcrumb"
-        className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground"
+        className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground max-xl:hidden"
       >
         <Link href="/docs" className="hover:text-ink">
           Guides

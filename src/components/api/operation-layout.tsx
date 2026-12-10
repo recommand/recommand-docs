@@ -1,6 +1,10 @@
 "use client";
 
-import { useComponents, useOpenAPI } from "fumadocs-openapi";
+import {
+  useComponents,
+  useOpenAPI,
+  useTypeScriptDefinitions,
+} from "fumadocs-openapi";
 import {
   type OperationParameters,
   useCodeUsage,
@@ -16,8 +20,6 @@ import { Schema } from "@/components/api/schema";
 import { RequiredLabel } from "@/components/api/schema/client";
 import { cn } from "@/lib/cn";
 import { referenceGroupNames } from "@/lib/reference-groups";
-
-const CONSOLE_URL = "https://app.recommand.eu";
 
 /** Request sample languages, in tab order. Ids match api-page.tsx. */
 const sampleLanguages = [
@@ -87,20 +89,12 @@ export function OperationLayout({
         <ResponsesSection />
         {callbacks}
       </div>
-      <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-[calc(var(--fd-banner-height,64px)+24px)] xl:self-start xl:pt-16">
+      {/* Sticky, and scrollable on its own when the samples are taller than
+          the window, so the last panel stays reachable. */}
+      <aside className="flex min-w-0 flex-col gap-4 [scrollbar-width:thin] xl:sticky xl:top-[calc(var(--fd-banner-height,64px)+24px)] xl:max-h-[calc(100dvh-var(--fd-banner-height,64px)-24px)] xl:self-start xl:overflow-y-auto xl:pt-16 xl:pb-6">
         <RequestSample />
         <ResponseSample />
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-surface px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--line)]">
-          <span className="text-[13px] leading-5 text-body">
-            Try it with a playground team. Nothing is delivered for real.
-          </span>
-          <a
-            href={CONSOLE_URL}
-            className="text-[13px] leading-5 font-semibold text-link hover:underline"
-          >
-            Open Console →
-          </a>
-        </div>
+        <TypesPanel method={method} />
       </aside>
     </div>
   );
@@ -423,6 +417,7 @@ function SamplePanel({
   onSelect,
   label,
   copyText,
+  onClose,
   children,
 }: {
   tabs: { id: string; label: ReactNode }[];
@@ -430,6 +425,7 @@ function SamplePanel({
   onSelect: (id: string) => void;
   label?: string;
   copyText?: string;
+  onClose?: () => void;
   children: ReactNode;
 }) {
   const [checked, onCopy] = useCopyButton(() => {
@@ -472,6 +468,17 @@ function SamplePanel({
             className="rounded-sm px-2 py-1 text-[13px] leading-5 text-muted-foreground-dark transition-colors hover:text-ink-dark"
           >
             {checked ? "Copied" : "Copy"}
+          </button>
+        )}
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-expanded
+            aria-label="Hide types"
+            className="rounded-sm p-1 text-muted-foreground-dark transition-colors hover:text-ink-dark"
+          >
+            <ChevronRight aria-hidden className="size-4 rotate-90" />
           </button>
         )}
       </div>
@@ -533,6 +540,103 @@ function ResponseSample() {
       ) : (
         <p className="px-5 py-4 text-[13px] leading-5 text-muted-foreground-dark">
           No body.
+        </p>
+      )}
+    </SamplePanel>
+  );
+}
+
+/**
+ * TypeScript definitions of the request body and the successful responses,
+ * generated from their schemas. Closed by default, so the samples above stay
+ * in view.
+ */
+function TypesPanel({ method }: { method: string }) {
+  const { requestBody, responses } = useOperation();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState<string | undefined>(undefined);
+  const { CodeBlock } = useComponents();
+
+  const items: {
+    id: string;
+    label: ReactNode;
+    name: string;
+    schema: unknown;
+    response: boolean;
+  }[] = [];
+  const bodySchema = requestBody
+    ? Object.values(requestBody.content)[0]?.schema
+    : undefined;
+  if (bodySchema && method.toLowerCase() !== "get") {
+    items.push({
+      id: "request",
+      label: "Request body",
+      name: "RequestBody",
+      schema: bodySchema,
+      response: false,
+    });
+  }
+  for (const { status, content } of responses) {
+    const schema = Object.values(content)[0]?.schema;
+    if (!status.startsWith("2") || !schema) continue;
+    items.push({
+      id: status,
+      label: (
+        <>
+          Response <span className="font-mono text-[12px]">{status}</span>
+        </>
+      ),
+      name: `Response${status}`,
+      schema,
+      response: true,
+    });
+  }
+
+  const current = items.find((item) => item.id === active) ?? items[0];
+  // Generated only once the panel is open.
+  const code = useTypeScriptDefinitions(
+    (open ? current?.schema : undefined) as Parameters<
+      typeof useTypeScriptDefinitions
+    >[0],
+    {
+      name: current?.name ?? "Schema",
+      readOnly: current?.response ?? false,
+      writeOnly: !(current?.response ?? false),
+    },
+  );
+  if (!current) return null;
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-expanded={false}
+        className="flex items-center justify-between rounded-xl bg-code px-4 py-3 text-[13px] leading-5 font-medium text-ink-dark transition-colors hover:bg-code/90 dark:shadow-[inset_0_0_0_1px_var(--color-line-dark)]"
+      >
+        TypeScript types
+        <ChevronRight
+          aria-hidden
+          className="size-4 text-muted-foreground-dark"
+        />
+      </button>
+    );
+  }
+
+  return (
+    <SamplePanel
+      label="Types"
+      tabs={items.map(({ id, label }) => ({ id, label }))}
+      active={current.id}
+      onSelect={setActive}
+      copyText={code ?? ""}
+      onClose={() => setOpen(false)}
+    >
+      {code ? (
+        <CodeBlock lang="ts" code={code} />
+      ) : (
+        <p className="px-5 py-4 text-[13px] leading-5 text-muted-foreground-dark">
+          No definitions for this schema.
         </p>
       )}
     </SamplePanel>

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import type { ComponentProps } from "react";
 import { OpenAPIPage } from "@/components/api-page";
 import { getMDXComponents } from "@/components/mdx-components";
+import { PageBar } from "@/components/shell/page-bar";
 import { markdownToPlainText } from "@/lib/markdown-text";
 import { openapi } from "@/lib/openapi";
 import { referenceGroupNames } from "@/lib/reference-groups";
@@ -12,13 +13,22 @@ import { metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
 import { referenceSource } from "@/lib/source";
 import { ReferenceOverview } from "./overview";
 
-/* The reference pages draw their own breadcrumb, title and pager. */
-const pageChrome = {
-  breadcrumb: { enabled: false },
-  footer: { enabled: false },
-  tableOfContent: { enabled: false },
-  tableOfContentPopover: { enabled: false },
-} as const;
+/*
+ * The reference pages draw their own breadcrumb, title and pager. On phones
+ * and tablets PageBar is the one sticky row under the top bar, with the
+ * page's place in the sidebar and the button that opens the sidebar drawer.
+ */
+function pageChrome(title?: string) {
+  return {
+    breadcrumb: { enabled: false },
+    footer: { enabled: false },
+    tableOfContent: { enabled: false },
+    tableOfContentPopover: {
+      enabled: true,
+      component: <PageBar title={title} />,
+    },
+  } as const;
+}
 
 export default async function Page(props: {
   params: Promise<{ slug?: string[] }>;
@@ -29,7 +39,7 @@ export default async function Page(props: {
 
   if (!params.slug || params.slug.length === 0) {
     return (
-      <DocsPage full {...pageChrome}>
+      <DocsPage full {...pageChrome("Overview")}>
         <ReferenceOverview />
       </DocsPage>
     );
@@ -45,7 +55,7 @@ export default async function Page(props: {
   );
 
   return (
-    <DocsPage full {...pageChrome}>
+    <DocsPage full {...pageChrome(page.data.title)}>
       {!isEndpoint && (
         <header className="mx-auto flex w-full max-w-[1048px] flex-col gap-6">
           <nav

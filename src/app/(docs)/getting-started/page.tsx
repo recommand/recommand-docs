@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OpenDetailsLink } from "@/components/country-guides/open-details-link";
 import { CodeSquare } from "@/components/country-guides/ui";
 import { JsonLd } from "@/components/json-ld";
 import { PageField } from "@/components/shell/page-field";
@@ -72,12 +73,12 @@ export default function GettingStartedIndex() {
             <h2 className="text-web-h2 text-ink" id="by-country">
               By country
             </h2>
-            <a
+            <OpenDetailsLink
               className="text-web-label text-link hover:underline"
-              href="#all-guides"
+              target="all-guides"
             >
               All {allAnswers().length} guides →
-            </a>
+            </OpenDetailsLink>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {countries.map((country) => (

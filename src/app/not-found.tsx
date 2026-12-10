@@ -29,7 +29,7 @@ const destinations = [
 export default function NotFound() {
   return (
     <NotFoundShell>
-      <main className="relative flex flex-col items-center overflow-hidden px-5 pt-20 pb-16 md:px-16 md:pt-32 md:pb-24">
+      <main className="relative flex grow flex-col items-center overflow-hidden px-5 pt-20 pb-16 md:px-16 md:pt-32 md:pb-24">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 h-[520px]"

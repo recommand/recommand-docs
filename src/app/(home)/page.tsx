@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { markdownToPlainText } from "@/lib/markdown-text";
 import { openGraphFor } from "@/lib/seo";
 import { changelogSource } from "@/lib/source";
-import { MCP_URL, OPENAPI_URL } from "@/lib/urls";
+import { OPENAPI_URL } from "@/lib/urls";
 
 export const metadata: Metadata = {
   title: "Peppol API Documentation",
@@ -44,7 +44,7 @@ const sendSample = {
   -H 'Idempotency-Key: "INV-2026-0912"' \\
   -H "Content-Type: application/json" \\
   -d '{
-    "recipient": "0208:0477889900",
+    "recipient": "0208:0477889997",
     "documentType": "invoice",
     "document": {
       "invoiceNumber": "INV-2026-0912",
@@ -68,7 +68,7 @@ const sendSample = {
       "Idempotency-Key": '"INV-2026-0912"',
     },
     body: JSON.stringify({
-      recipient: "0208:0477889900",
+      recipient: "0208:0477889997",
       documentType: "invoice",
       document: {
         invoiceNumber: "INV-2026-0912",
@@ -91,7 +91,7 @@ response = requests.post(
     auth=(api_key, api_secret),
     headers={"Idempotency-Key": '"INV-2026-0912"'},
     json={
-        "recipient": "0208:0477889900",
+        "recipient": "0208:0477889997",
         "documentType": "invoice",
         "document": {
             "invoiceNumber": "INV-2026-0912",
@@ -190,7 +190,7 @@ const tools: {
   {
     title: "MCP server",
     body: "Let an AI assistant look up recipients and send documents.",
-    href: MCP_URL,
+    href: "/docs/connecting-ai-assistants",
     detail: "app.recommand.eu/mcp",
   },
   {
@@ -201,11 +201,11 @@ const tools: {
   },
   {
     title: "TypeScript SDK",
-    body: "Typed calls, retries and webhook verification.",
+    body: "An official client for TypeScript and JavaScript.",
   },
   {
     title: "CLI",
-    body: "Work with companies and documents from your terminal.",
+    body: "A command-line tool for the Recommand API.",
   },
 ];
 

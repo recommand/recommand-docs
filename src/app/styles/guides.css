@@ -80,7 +80,6 @@
     padding: 10px 14px;
     vertical-align: top;
     color: var(--body);
-    font-variant-numeric: tabular-nums;
   }
   & code {
     font-family: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
@@ -167,6 +166,22 @@ div:has(> [role="tablist"]):not(.not-prose *) {
   & > [role="tabpanel"] {
     background-color: transparent;
     color: var(--color-body-dark);
+  }
+  /* Prose in a tab, such as setup steps, on the same dark ground */
+  & > [role="tabpanel"] :is(strong, b) {
+    color: var(--color-ink-dark);
+  }
+  & > [role="tabpanel"] > p a {
+    color: var(--color-ink-dark);
+  }
+  /* biome-ignore lint/style/noDescendingSpecificity: inline code in prose, never inside a code block */
+  & > [role="tabpanel"] > p code {
+    border-color: var(--color-line-dark);
+    background-color: transparent;
+    color: var(--color-ink-dark);
+  }
+  & > [role="tabpanel"] > figure.shiki:not(:only-child) {
+    margin-block: 12px;
   }
   & > [role="tabpanel"] > figure.shiki:only-child {
     margin: -16px;

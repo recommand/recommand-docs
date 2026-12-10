@@ -1,6 +1,12 @@
 ---
 title: Receiving documents
 description: Process incoming Peppol documents using webhooks or polling. Covers real-time webhook delivery, inbox polling, fetching document details, and marking documents as read.
+endpoints:
+  - documents/get-inbox
+  - documents/get-documents
+  - documents/get-document
+  - documents/render-document
+  - documents/mark-as-read
 ---
 
 This guide explains how to receive and process incoming Peppol documents using the [Recommand API](/reference/documents/get-documents). It covers the two main approaches, webhooks (push) and inbox polling (pull). It also explains how to retrieve and process document details.

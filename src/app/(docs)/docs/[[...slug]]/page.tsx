@@ -10,8 +10,10 @@ import { GuidePager } from "@/components/guides/guide-pager";
 import { GuideToc } from "@/components/guides/guide-toc";
 import { guidesTree } from "@/components/guides/guides-tree";
 import { PageFeedback } from "@/components/guides/page-feedback";
+import { RelatedEndpoints } from "@/components/guides/related-endpoints";
 import { getMDXComponents } from "@/components/mdx-components";
 import { PageActions } from "@/components/page-actions";
+import { PageBar } from "@/components/shell/page-bar";
 import { bodyText, metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
 import { docsSource } from "@/lib/source";
 
@@ -32,8 +34,15 @@ export default async function Page(props: {
       full={page.data.full}
       breadcrumb={{ enabled: false }}
       footer={{ enabled: false }}
-      tableOfContent={{ footer: <PageFeedback page={page.url} /> }}
-      tableOfContentPopover={{ header: null }}
+      tableOfContent={{
+        footer: (
+          <>
+            <RelatedEndpoints endpoints={page.data.endpoints} />
+            <PageFeedback page={page.url} />
+          </>
+        ),
+      }}
+      tableOfContentPopover={{ enabled: true, component: <PageBar /> }}
       slots={{
         toc: { provider: TOCProvider, main: GuideToc, popover: TOCPopover },
       }}
