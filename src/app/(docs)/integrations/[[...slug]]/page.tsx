@@ -1,21 +1,25 @@
 import {
-  DocsBody,
-  DocsDescription,
-  DocsPage,
-  DocsTitle,
-} from "fumadocs-ui/page";
-import { ArrowUpRight } from "lucide-react";
+  TOCPopover,
+  TOCProvider,
+} from "fumadocs-ui/layouts/docs/page/slots/toc";
+import { DocsBody, DocsPage } from "fumadocs-ui/page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { FactsStrip } from "@/components/country-guides/ui";
+import { readingTime } from "@/components/guides/guide-header";
+import { GuidePager } from "@/components/guides/guide-pager";
+import { GuideToc } from "@/components/guides/guide-toc";
+import { PageFeedback } from "@/components/guides/page-feedback";
+import { integrationFacts } from "@/components/integrations/facts";
+import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx-components";
-import { bodyText, metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
+import { PageActions } from "@/components/page-actions";
+import { PageBar } from "@/components/shell/page-bar";
+import { bodyText, metaDescription, pageSeo, pageTitle } from "@/lib/seo";
 import { integrationsSource } from "@/lib/source";
+import { techArticle } from "@/lib/structured-data";
 
-/* Hairline rule, letterhead style: ink on light, sheet on dark */
-const hairline = "border-darkslate/10 dark:border-sheet/15";
-
-/* Logo lookup by frontmatter `icon` id (assets in public/integrations/) */
+/* Logo lookup by frontmatter `icon` id (assets in public/integrations/). */
 const integrationLogos: Record<string, string> = {
   harvest: "/integrations/harvest.png",
   "business-central": "/integrations/business-central.svg",
@@ -25,27 +29,16 @@ const integrationLogos: Record<string, string> = {
   clearfacts: "/integrations/clearfacts.png",
 };
 
-function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <div className="eyebrow flex items-center gap-2.5 text-folder-dark dark:text-folder">
-      <span
-        aria-hidden="true"
-        className="inline-block h-2 w-2 rounded-[2px] bg-folder"
-      />
-      {children}
-    </div>
-  );
-}
-
-function LogoChip({ src, size }: { src: string; size: number }) {
+/** The integration's logo on a white tile, so it reads in dark mode too. */
+function LogoTile({ src, size = "lg" }: { src: string; size?: "md" | "lg" }) {
+  const box = size === "lg" ? "size-control-web-lg" : "size-11";
+  const px = size === "lg" ? 28 : 22;
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-lg border border-shadow/60 bg-sheet-light dark:border-sheet/15 ${
-        size >= 24 ? "size-11" : "size-10"
-      }`}
+      className={`flex ${box} shrink-0 items-center justify-center rounded-xl bg-white shadow-[inset_0_0_0_1px_var(--line),0_1px_2px_var(--shadow-near)]`}
     >
       {/* biome-ignore lint/performance/noImgElement: a small decorative logo; next/image would add an optimizer round trip for it */}
-      <img src={src} alt="" width={size} height={size} />
+      <img alt="" height={px} src={src} width={px} />
     </span>
   );
 }
@@ -70,6 +63,30 @@ function integrationName(title: string) {
   return title.replace(/\s+Integration$/i, "");
 }
 
+const pageClassName =
+  "max-w-[816px] gap-0 pt-8 md:px-12 md:pt-10 xl:px-12 xl:pt-10";
+
+function Breadcrumb({ current }: { current?: string }) {
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground max-xl:hidden"
+    >
+      <Link className="hover:text-ink" href="/docs">
+        Guides
+      </Link>
+      <span aria-hidden>/</span>
+      {current ? (
+        <Link className="hover:text-ink" href="/integrations">
+          Integrations
+        </Link>
+      ) : (
+        <span aria-current="page">Integrations</span>
+      )}
+    </nav>
+  );
+}
+
 function IntegrationsIndex({
   title,
   description,
@@ -80,97 +97,86 @@ function IntegrationsIndex({
   const pages = getIntegrationPages();
 
   return (
-    <div className="w-full">
-      {/* Letterhead */}
-      <header
-        className={`grain relative w-full overflow-hidden border-b ${hairline}`}
-      >
-        <div
-          aria-hidden="true"
-          className="absolute -top-20 right-[8%] h-48 w-40 rotate-12 rounded-[2.5rem] bg-folder/15 blur-3xl"
-        />
-        <div className="relative mx-auto w-full max-w-4xl px-6 pt-12 pb-10 md:pt-16">
-          <div className="grid items-end gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <div>
-              <Eyebrow>Recommand · Peppol API</Eyebrow>
-              <h1 className="display mt-4 text-4xl text-fd-foreground sm:text-5xl">
-                {title}
-              </h1>
-            </div>
-            {description && (
-              <p className="max-w-md leading-relaxed text-fd-muted-foreground lg:justify-self-end lg:pb-1">
-                {description}
-              </p>
-            )}
-          </div>
+    <DocsPage
+      breadcrumb={{ enabled: false }}
+      className={pageClassName}
+      footer={{ enabled: false }}
+      tableOfContent={{ enabled: false }}
+      tableOfContentPopover={{ enabled: true, component: <PageBar /> }}
+    >
+      <header className="flex flex-col gap-6">
+        <Breadcrumb />
+        <div className="flex flex-col gap-3">
+          <h1 className="text-[34px] leading-[40px] font-semibold tracking-[-0.03em] text-ink sm:text-web-h1">
+            {title}
+          </h1>
+          {description && (
+            <p className="text-web-intro text-body sm:text-web-lede">
+              {description}
+            </p>
+          )}
         </div>
       </header>
 
-      {/* Ruled link rows */}
-      <section className="mx-auto w-full max-w-4xl px-6 py-10 md:py-12">
-        <span className="eyebrow text-fd-muted-foreground">Setup guides</span>
-        <div className="mt-4">
-          {pages.map((page, i) => {
-            const logo = page.data.icon
-              ? integrationLogos[page.data.icon]
-              : undefined;
-            return (
-              <Link
-                key={page.url}
-                href={page.url}
-                className={`group flex items-center gap-5 border-b py-5 ${hairline} ${
-                  i === 0 ? "border-t" : ""
-                }`}
-              >
-                <span className="font-mono text-xs tabular-nums text-stone transition-colors group-hover:text-folder-dark dark:group-hover:text-folder">
-                  {String(i + 1).padStart(2, "0")}
+      <section className="flex flex-col gap-3 pt-10">
+        {pages.map((page) => {
+          const logo = page.data.icon
+            ? integrationLogos[page.data.icon]
+            : undefined;
+          const direction = integrationFacts[page.slugs[0] ?? ""]?.find(
+            (fact) => fact.label === "Direction",
+          );
+          return (
+            <Link
+              className="group flex items-center gap-4 rounded-xl p-4 shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:bg-hover sm:p-5"
+              href={page.url}
+              key={page.url}
+            >
+              {logo && <LogoTile size="md" src={logo} />}
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-web-h4 text-ink">
+                  {integrationName(page.data.title)}
                 </span>
-                {logo && <LogoChip src={logo} size={22} />}
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-semibold text-fd-foreground transition-colors group-hover:text-folder-dark dark:group-hover:text-folder">
-                    {integrationName(page.data.title)}
-                  </h2>
-                  {page.data.description && (
-                    <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-fd-muted-foreground">
-                      {page.data.description}
-                    </p>
-                  )}
-                </div>
-                <ArrowUpRight
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-fd-muted-foreground/50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-folder-dark dark:group-hover:text-folder"
-                />
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Looking for more: paper note */}
-        <div
-          className={`mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border bg-paper/40 px-6 py-5 dark:bg-slate/20 ${hairline}`}
-        >
-          <div className="min-w-0">
-            <h2 className="font-semibold text-fd-foreground">
-              Looking for more?
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-fd-muted-foreground">
-              Browse all available and upcoming integrations, and vote for the
-              ones you'd like to see next.
-            </p>
-          </div>
-          <a
-            href="https://recommand.eu/en/integrations"
-            className="group inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-folder-dark transition-colors hover:text-darkslate dark:text-folder dark:hover:text-sheet"
-          >
-            All integrations
-            <ArrowUpRight
-              aria-hidden="true"
-              className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
-          </a>
-        </div>
+                {page.data.description && (
+                  <span className="line-clamp-2 text-[14px] leading-5 text-body">
+                    {page.data.description}
+                  </span>
+                )}
+              </span>
+              {direction && (
+                <span className="hidden shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[13px] leading-5 text-body sm:inline">
+                  {direction.value}
+                </span>
+              )}
+              <span
+                aria-hidden="true"
+                className="text-muted-foreground transition-colors group-hover:text-primary"
+              >
+                →
+              </span>
+            </Link>
+          );
+        })}
       </section>
-    </div>
+
+      <div className="mt-10 flex flex-col gap-4 rounded-xl bg-surface px-6 py-5 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 grow flex-col gap-1">
+          <h2 className="text-web-label font-semibold text-ink">
+            Looking for more?
+          </h2>
+          <p className="text-[14px] leading-5 text-body">
+            Browse all available and upcoming integrations, and vote for the
+            ones you'd like to see next.
+          </p>
+        </div>
+        <a
+          className="shrink-0 text-web-label text-link hover:underline"
+          href="https://recommand.eu/en/integrations"
+        >
+          All integrations →
+        </a>
+      </div>
+    </DocsPage>
   );
 }
 
@@ -181,42 +187,80 @@ export default async function Page(props: {
   const page = integrationsSource.getPage(params.slug);
   if (!page) notFound();
 
-  // Section index: letterhead + ruled rows instead of a plain docs page.
   if (!params.slug || params.slug.length === 0) {
     return (
       <IntegrationsIndex
-        title={page.data.title}
         description={page.data.description}
+        title={page.data.title}
       />
     );
   }
 
   const MDX = page.data.body;
   const logo = page.data.icon ? integrationLogos[page.data.icon] : undefined;
+  const facts = integrationFacts[params.slug[0] ?? ""] ?? [];
+
+  // Previous and next follow the order of the integrations list.
+  const pages = getIntegrationPages();
+  const index = pages.findIndex((candidate) => candidate.url === page.url);
+  const neighbour = (offset: number) => {
+    const candidate = pages[index + offset];
+    return candidate
+      ? { name: integrationName(candidate.data.title), url: candidate.url }
+      : undefined;
+  };
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
-      {/* Letterhead-style guide header */}
-      <div className="flex items-start justify-between gap-6">
-        <div className="min-w-0">
-          <Eyebrow>Integration guide</Eyebrow>
-          <DocsTitle className="display mt-4 font-normal text-3xl sm:text-4xl">
-            {page.data.title}
-          </DocsTitle>
+    <DocsPage
+      breadcrumb={{ enabled: false }}
+      className={pageClassName}
+      footer={{ enabled: false }}
+      full={page.data.full}
+      slots={{
+        toc: { provider: TOCProvider, main: GuideToc, popover: TOCPopover },
+      }}
+      tableOfContent={{ footer: <PageFeedback page={page.url} /> }}
+      tableOfContentPopover={{ enabled: true, component: <PageBar /> }}
+      toc={page.data.toc}
+    >
+      <JsonLd
+        data={techArticle({
+          title: page.data.title,
+          description: page.data.description,
+          trail: [
+            { name: "Integrations", path: "/integrations" },
+            { name: integrationName(page.data.title), path: page.url },
+          ],
+        })}
+      />
+      <header className="flex flex-col gap-6">
+        <Breadcrumb current={integrationName(page.data.title)} />
+        <div className="flex flex-col gap-4">
+          {logo && <LogoTile src={logo} />}
+          <h1 className="text-[34px] leading-[40px] font-semibold tracking-[-0.03em] text-ink sm:text-web-h1">
+            {integrationName(page.data.title)}
+          </h1>
+          {page.data.description && (
+            <p className="text-web-intro text-body sm:text-web-lede">
+              {page.data.description}
+            </p>
+          )}
         </div>
-        {logo && (
-          <span aria-hidden="true" className="mt-1 hidden sm:block">
-            <LogoChip src={logo} size={24} />
+        <div className="flex flex-wrap items-center gap-3 border-b border-line pb-5">
+          <span className="text-[13px] leading-5 text-muted-foreground">
+            {readingTime(bodyText(page.data.structuredData))}
           </span>
-        )}
-      </div>
-      <DocsDescription className="mb-0">
-        {page.data.description}
-      </DocsDescription>
-      <div className={`border-b pb-2 ${hairline}`} />
-      <DocsBody>
+          <span className="grow" />
+          <PageActions markdownUrl={`${page.url}.md`} />
+        </div>
+        <FactsStrip facts={facts} />
+      </header>
+
+      <DocsBody className="guide-body pt-8">
         <MDX components={getMDXComponents()} />
       </DocsBody>
+
+      <GuidePager next={neighbour(1)} previous={neighbour(-1)} />
     </DocsPage>
   );
 }
@@ -238,6 +282,10 @@ export async function generateMetadata(props: {
       page.data.description,
       ...bodyText(page.data.structuredData),
     ),
-    openGraph: openGraphFor(page.url),
+    ...pageSeo(page.url, {
+      title: page.data.title,
+      type: "article",
+      image: "page",
+    }),
   };
 }

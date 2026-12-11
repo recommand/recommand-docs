@@ -1,3 +1,4 @@
+import { compareChangelog } from "@/lib/changelog-order";
 import "server-only";
 
 import { Feed } from "feed";
@@ -15,11 +16,12 @@ export function getChangelogRSS(): string {
     copyright: `All rights reserved ${new Date().getFullYear()}, Recommand`,
   });
 
-  const pages = [...changelogSource.getPages()].sort((a, b) => {
-    const dateA = a.data.date ? new Date(a.data.date).getTime() : 0;
-    const dateB = b.data.date ? new Date(b.data.date).getTime() : 0;
-    return dateB - dateA;
-  });
+  const pages = [...changelogSource.getPages()].sort((a, b) =>
+    compareChangelog(
+      { date: a.data.date, slug: a.slugs.at(-1) ?? "" },
+      { date: b.data.date, slug: b.slugs.at(-1) ?? "" },
+    ),
+  );
 
   for (const page of pages) {
     const date = page.data.date ? new Date(page.data.date) : new Date();

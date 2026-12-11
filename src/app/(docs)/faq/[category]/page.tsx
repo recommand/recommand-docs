@@ -1,10 +1,12 @@
-import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCategories, getCategoryItems, getCategoryLabel } from "@/lib/faq";
-import { openGraphFor } from "@/lib/seo";
-import { BackLink, Eyebrow, hairline } from "../faq-ui";
+import { Breadcrumb } from "@/components/faq/breadcrumb";
+import { questionCount } from "@/components/faq/count";
+import { SupportBox } from "@/components/faq/support-box";
+import { getCategories, getFaqCategories } from "@/lib/faq";
+import { pageSeo } from "@/lib/seo";
+import { FaqArticleShell } from "../faq-ui";
 
 export function generateStaticParams() {
   return getCategories().map((category) => ({ category }));
@@ -14,12 +16,12 @@ export async function generateMetadata(props: {
   params: Promise<{ category: string }>;
 }): Promise<Metadata> {
   const { category } = await props.params;
-  const items = getCategoryItems(category);
-  const label = items ? getCategoryLabel(category, items) : category;
+  const topic = getFaqCategories().find((c) => c.slug === category);
+  const label = topic?.label ?? category;
   return {
     title: `FAQ - ${label}`,
     description: `Frequently asked questions about ${label} with the Recommand Peppol API, answered briefly with links to the relevant guides.`,
-    openGraph: openGraphFor(`/faq/${category}`),
+    ...pageSeo(`/faq/${category}`),
   };
 }
 
@@ -27,72 +29,53 @@ export default async function FaqCategoryPage(props: {
   params: Promise<{ category: string }>;
 }) {
   const { category } = await props.params;
-  const items = getCategoryItems(category);
-  if (!items) notFound();
-
-  const label = getCategoryLabel(category, items);
+  const categories = getFaqCategories();
+  const topic = categories.find((c) => c.slug === category);
+  if (!topic) notFound();
 
   return (
-    <>
-      {/* Letterhead */}
-      <header
-        className={`grain relative w-full overflow-hidden border-b ${hairline}`}
-      >
-        <div
-          aria-hidden="true"
-          className="absolute -top-24 right-[8%] h-56 w-48 rotate-12 rounded-[2.5rem] bg-folder/15 blur-3xl"
-        />
-        <div className="relative mx-auto w-full max-w-5xl px-6 pt-10 pb-10 md:pt-12">
-          <BackLink href="/faq">All questions</BackLink>
-          <div className="mt-8 grid items-end gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <div>
-              <Eyebrow>FAQ</Eyebrow>
-              <h1 className="display mt-4 text-4xl text-fd-foreground sm:text-5xl">
-                {label}
-              </h1>
-            </div>
-            <div className="lg:justify-self-end lg:pb-1">
-              <p className="max-w-md text-lg leading-relaxed text-fd-muted-foreground">
-                Frequently asked questions about {label.toLowerCase()}.
-              </p>
-              <p className="mt-3 font-mono text-xs uppercase tracking-wide text-stone-dark dark:text-stone">
-                {items.length} {items.length === 1 ? "question" : "questions"}
-              </p>
-            </div>
-          </div>
-        </div>
+    <FaqArticleShell categories={categories} current={topic.slug}>
+      <Breadcrumb
+        items={[{ label: "FAQ", href: "/faq" }, { label: topic.label }]}
+      />
+      <header className="flex flex-col gap-3">
+        <h1 className="text-[32px] leading-[38px] font-semibold tracking-tight text-ink md:text-web-h1 md:leading-[48px]">
+          {topic.label}
+        </h1>
+        <p className="text-web-caption text-muted-foreground">
+          {questionCount(topic.items.length)}
+        </p>
       </header>
 
-      {/* Questions as ruled rows */}
-      <section className="mx-auto w-full max-w-5xl px-6 py-12 md:py-14">
-        <div className={`border-t ${hairline}`}>
-          {items.map((q, i) => (
+      <ul className="flex flex-col border-t border-line">
+        {topic.items.map((item) => (
+          <li key={item.url}>
             <Link
-              key={q.slug}
-              href={q.url}
-              className={`group flex items-start gap-4 border-b py-5 no-underline sm:gap-6 ${hairline}`}
+              href={item.url}
+              className="group flex items-center justify-between gap-4 border-b border-line py-4"
             >
-              <span className="pt-0.5 font-mono text-sm tabular-nums text-stone transition-colors group-hover:text-folder-dark dark:group-hover:text-folder">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-fd-foreground transition-colors group-hover:text-folder-dark dark:group-hover:text-folder">
-                  {q.title}
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-web-body font-medium text-ink transition-colors group-hover:text-primary">
+                  {item.title}
                 </span>
-                {q.excerpt && (
-                  <span className="mt-1 line-clamp-2 block text-sm leading-relaxed text-fd-muted-foreground">
-                    {q.excerpt}
+                {item.excerpt && (
+                  <span className="text-[15px] leading-6 text-body">
+                    {item.excerpt}
                   </span>
                 )}
               </span>
-              <ArrowUpRight
-                aria-hidden="true"
-                className="mt-1 size-4 shrink-0 text-fd-muted-foreground/50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-folder-dark dark:group-hover:text-folder"
-              />
+              <span
+                aria-hidden
+                className="shrink-0 text-web-body text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+              >
+                →
+              </span>
             </Link>
-          ))}
-        </div>
-      </section>
-    </>
+          </li>
+        ))}
+      </ul>
+
+      <SupportBox title="Question not listed?" tone="tint" className="mt-4" />
+    </FaqArticleShell>
   );
 }

@@ -1,0 +1,244 @@
+/*
+ * Guides: reading text, code blocks, tabs, steps and tables (Paper: Recommand
+ * docs, D02 and the components sheet D20). Code blocks, tabs and steps are
+ * styled for every section, since all of them render MDX.
+ */
+
+/* ——— Reading text ——— */
+.prose {
+  --tw-prose-body: var(--body);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-lead: var(--body);
+  --tw-prose-links: var(--link);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--line-strong);
+  --tw-prose-hr: var(--line);
+  --tw-prose-quotes: var(--body);
+  --tw-prose-quote-borders: var(--line);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-code: var(--ink);
+  --tw-prose-th-borders: var(--line);
+  --tw-prose-td-borders: var(--line);
+}
+
+.guide-body {
+  font-size: var(--text-web-reading);
+  line-height: var(--text-web-reading--line-height);
+
+  & :where(h2) {
+    margin-top: 48px;
+    margin-bottom: 16px;
+  }
+  & :where(h3) {
+    margin-top: 32px;
+    margin-bottom: 12px;
+  }
+  & > :first-child {
+    margin-top: 0;
+  }
+  & :where(strong) {
+    font-weight: 600;
+  }
+  & :where(blockquote) {
+    border-inline-start: 0;
+    padding: 16px 20px;
+    border-radius: var(--radius-xl);
+    background-color: var(--surface);
+    font-style: normal;
+  }
+}
+
+/* Inline code: Geist Mono on a quiet chip. */
+.prose :where(code):not(:where(pre code, .shiki code)) {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 1px 5px;
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.875em;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+/* ——— Tables ——— */
+.guide-table {
+  border-collapse: collapse;
+  & th {
+    background-color: var(--surface);
+    padding: 10px 14px;
+    text-align: start;
+    font-size: var(--text-web-eyebrow);
+    line-height: var(--text-web-eyebrow--line-height);
+    font-weight: 600;
+    letter-spacing: var(--text-web-eyebrow--letter-spacing);
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  & td {
+    border-top: 1px solid var(--line);
+    padding: 10px 14px;
+    vertical-align: top;
+    color: var(--body);
+  }
+  & code {
+    font-family: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  & a {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* ——— Code blocks ———
+   Dark in light and dark mode: the code ground with a hairline ring. */
+figure.shiki:not(.not-fumadocs-codeblock *) {
+  border: 0;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-code);
+  box-shadow: inset 0 0 0 1px var(--color-line-dark);
+  color: var(--color-body-dark);
+
+  & pre,
+  & code {
+    font-family: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  & > div:first-child:not(:only-child) {
+    /* The title bar of a titled block. */
+    border-bottom: 1px solid var(--color-line-dark);
+    color: var(--color-muted-foreground-dark);
+    font-size: 13px;
+  }
+  & button {
+    color: var(--color-muted-foreground-dark);
+    background: transparent;
+  }
+  & button:hover {
+    color: var(--color-ink-dark);
+    background-color: var(--color-hover-dark);
+  }
+  & .line {
+    --padding-left: 20px;
+    --padding-right: 20px;
+  }
+  & [class*="fd-scroll-container"],
+  & > div:last-child {
+    padding-block: 16px;
+  }
+}
+
+/* ——— Tabs ———
+   A tab group around code reads as one dark block: the tab bar on the code
+   ground, the active tab as a soft pill. */
+div:has(> [role="tablist"]):not(.not-prose *) {
+  border: 0;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-code);
+  box-shadow: inset 0 0 0 1px var(--color-line-dark);
+
+  & > [role="tablist"] {
+    gap: 4px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--color-line-dark);
+  }
+  & > [role="tablist"] [role="tab"] {
+    border: 0;
+    border-radius: var(--radius-sm);
+    padding: 4px 12px;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--color-muted-foreground-dark);
+  }
+  & > [role="tablist"] [role="tab"]:hover {
+    color: var(--color-ink-dark);
+  }
+  & > [role="tablist"] [role="tab"][data-state="active"] {
+    background-color: var(--color-sidebar-active);
+    color: var(--color-white);
+    font-weight: 500;
+  }
+  & > [role="tabpanel"] {
+    background-color: transparent;
+    color: var(--color-body-dark);
+  }
+  /* Prose in a tab, such as setup steps, on the same dark ground */
+  & > [role="tabpanel"] :is(strong, b) {
+    color: var(--color-ink-dark);
+  }
+  & > [role="tabpanel"] > p a {
+    color: var(--color-ink-dark);
+  }
+  /* biome-ignore lint/style/noDescendingSpecificity: inline code in prose, never inside a code block */
+  & > [role="tabpanel"] > p code {
+    border-color: var(--color-line-dark);
+    background-color: transparent;
+    color: var(--color-ink-dark);
+  }
+  & > [role="tabpanel"] > figure.shiki:not(:only-child) {
+    margin-block: 12px;
+  }
+  & > [role="tabpanel"] > figure.shiki:only-child {
+    margin: -16px;
+    box-shadow: none;
+    background: transparent;
+  }
+}
+
+/* ——— Numbered steps (fd-steps) ———
+   Each step heading carries a small square number, as on the board. No
+   connecting rule. */
+#nd-page .fd-steps {
+  border-inline-start: 0;
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+
+  /* Only step headings get a counter as content, so styling every h2 and h3
+     here leaves the other headings untouched. */
+  & :is(h2, h3) {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  & :is(h2, h3)::before {
+    position: static;
+    flex-shrink: 0;
+    margin-top: 2px;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-sm);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+  }
+}
+
+/* ——— Sidebar: tools that are coming soon ——— */
+#nd-sidebar p:has(> [data-sidebar-soon]),
+#nd-sidebar-mobile p:has(> [data-sidebar-soon]) {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-block: 6px;
+  font-size: var(--text-web-label);
+  line-height: var(--text-web-label--line-height);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted-foreground);
+}
+
+/* ——— Phones: "On this page" bar under the header ——— */
+#nd-page ~ [class*="toc-popover"],
+[class*="[grid-area:toc-popover]"] {
+  & button {
+    font-size: 13px;
+    color: var(--body);
+  }
+}

@@ -1,163 +1,96 @@
 import type { ThemeRegistration } from "shiki";
 
 /**
- * Recommand brand code themes, built from the brand color tokens.
+ * Recommand code theme, built from the @recommand/brand palette.
  *
- * Two inks carry the code, like the rest of the site: warm paper / dark green
- * ink for plain text, with restrained accent moments:
- * - strings (the "data" in every sample) take mint `folder` — THE brand accent
- * - functions take `progress` blue, numbers and constants take `data` yellow
- * - types get a sparing `warning` orange
- * - keywords stay ink, set bold (editorial, no extra color statement)
+ * Code blocks are dark in light and dark mode alike: the ink "code" ground
+ * with a restrained palette on top of it.
+ * - plain text: body-dark, the reading colour on dark grounds
+ * - strings (the data in every sample): mint-300
+ * - object keys and tags: evergreen-200
+ * - comments: neutral-500
+ * - keywords, numbers and constants: evergreen-300, so the structure reads
+ *   without adding another hue
  *
- * All values are hex renderings of the OKLCH brand tokens in globals.css
- * (shiki/TextMate themes require hex). Both themes are emitted as
- * `--shiki-light`/`--shiki-dark` CSS variables (fumadocs sets
- * `defaultColor: false`), so light and dark are always generated together.
- *
- * Bold keywords rely on the `--shiki-*-font-weight` shim in
- * `src/app/api-reference.css` — without it they gracefully render regular.
+ * shiki needs hex values, so the brand colours are written out here. fumadocs
+ * emits the theme as `--shiki-light` / `--shiki-dark` variables; both point
+ * at the same theme because the blocks do not change with the mode.
  */
 
-// Brand tokens, hex-rendered (light ramp = readable on paper surfaces)
-const ink = "#1d2a1f"; // darkslate
-const inkSoft = "#263829"; // slate
-const meta = "#5c5e5c"; // stone-dark
-const mint = "#216e48"; // folder-dark
-const blue = "#264f8b"; // progress-dark
-const yellow = "#987500"; // data-dark
-const orange = "#8e350b"; // warning-dark
-const orangeMid = "#c0571e"; // warning-mid
+const text = "#CAD4CE"; // body-dark
+const bright = "#ECF1EE"; // ink-dark
+const string = "#83D8AA"; // mint-300
+const key = "#C0DFCE"; // evergreen-200
+const structure = "#A2CEB8"; // evergreen-300
+const comment = "#808D86"; // neutral-500
 
-// Dark ramp = readable on darkslate/slate surfaces
-const inkDark = "#f7f5f2"; // sheet
-const metaDark = "#999d99"; // stone
-const mintDark = "#4ecb8e"; // folder
-const blueDark = "#79a6e9"; // progress, +30% tint for contrast on darkslate
-const yellowDark = "#f7db78"; // data
-const orangeDark = "#f1783b"; // warning
-
-export const recommandCodeLight: ThemeRegistration = {
-  name: "recommand-light",
-  displayName: "Recommand Light",
-  type: "light",
-  colors: {
-    "editor.background": "#fbfaf8", // sheet-light
-    "editor.foreground": ink,
-  },
-  settings: [
-    { settings: { foreground: ink } },
-    {
-      scope: "comment, punctuation.definition.comment",
-      settings: { foreground: meta, fontStyle: "italic" },
-    },
-    {
-      scope: "keyword, storage",
-      settings: { foreground: inkSoft, fontStyle: "bold" },
-    },
-    {
-      scope: "keyword.operator",
-      settings: { foreground: meta, fontStyle: "" },
-    },
-    {
-      scope: "string, punctuation.definition.string",
-      settings: { foreground: mint },
-    },
-    {
-      scope: "constant.numeric, constant.language",
-      settings: { foreground: yellow },
-    },
-    {
-      scope: "constant.character.escape, string.regexp",
-      settings: { foreground: orangeMid },
-    },
-    {
-      scope:
-        "entity.name.function, support.function, meta.function-call.generic",
-      settings: { foreground: blue },
-    },
-    {
-      scope: "entity.name.type, entity.name.class, support.class, support.type",
-      settings: { foreground: orange },
-    },
-    // JSON object keys (support.type.property-name.json) stay quiet ink;
-    // the mint string values carry the accent, ledger-style.
-    {
-      scope: "support.type.property-name",
-      settings: { foreground: ink },
-    },
-    // XML/HTML: UBL documents are the product — tags take the mint accent
-    {
-      scope: "entity.name.tag, punctuation.definition.tag",
-      settings: { foreground: mint },
-    },
-    {
-      scope: "entity.other.attribute-name",
-      settings: { foreground: yellow },
-    },
-  ],
-};
-
-export const recommandCodeDark: ThemeRegistration = {
-  name: "recommand-dark",
-  displayName: "Recommand Dark",
+export const recommandCode: ThemeRegistration = {
+  name: "recommand-code",
+  displayName: "Recommand",
   type: "dark",
   colors: {
-    "editor.background": "#1d2a1f", // darkslate
-    "editor.foreground": inkDark,
+    "editor.background": "#0B0E0C", // code
+    "editor.foreground": text,
   },
   settings: [
-    { settings: { foreground: inkDark } },
+    { settings: { foreground: text } },
     {
       scope: "comment, punctuation.definition.comment",
-      settings: { foreground: metaDark, fontStyle: "italic" },
+      settings: { foreground: comment, fontStyle: "" },
     },
     {
-      scope: "keyword, storage",
-      settings: { foreground: inkDark, fontStyle: "bold" },
+      scope: "keyword, storage, keyword.control",
+      settings: { foreground: structure },
     },
     {
-      scope: "keyword.operator",
-      settings: { foreground: metaDark, fontStyle: "" },
+      scope: "keyword.operator, punctuation",
+      settings: { foreground: text },
     },
     {
       scope: "string, punctuation.definition.string",
-      settings: { foreground: mintDark },
+      settings: { foreground: string },
     },
     {
-      scope: "constant.numeric, constant.language",
-      settings: { foreground: yellowDark },
+      scope: "constant.numeric, constant.language, constant.other",
+      settings: { foreground: structure },
     },
     {
       scope: "constant.character.escape, string.regexp",
-      settings: { foreground: orangeDark },
+      settings: { foreground: key },
     },
     {
       scope:
         "entity.name.function, support.function, meta.function-call.generic",
-      settings: { foreground: blueDark },
+      settings: { foreground: bright },
     },
     {
       scope: "entity.name.type, entity.name.class, support.class, support.type",
-      settings: { foreground: orangeDark },
+      settings: { foreground: structure },
     },
+    // JSON object keys: quiet green, so the mint string values carry the data.
     {
-      scope: "support.type.property-name",
-      settings: { foreground: inkDark },
+      scope: "support.type.property-name, meta.object-literal.key",
+      settings: { foreground: key },
     },
+    // Shell: the command and its flags read as plain text.
+    {
+      scope: "entity.name.command, support.function.builtin.shell",
+      settings: { foreground: bright },
+    },
+    // XML: UBL documents are the product. Tags take the key colour.
     {
       scope: "entity.name.tag, punctuation.definition.tag",
-      settings: { foreground: mintDark },
+      settings: { foreground: key },
     },
     {
       scope: "entity.other.attribute-name",
-      settings: { foreground: yellowDark },
+      settings: { foreground: structure },
     },
   ],
 };
 
-/** Shared light/dark pair for fumadocs-mdx (rehype-code) and fumadocs-openapi. */
+/** Shared pair for fumadocs-mdx (rehype-code) and fumadocs-openapi. */
 export const codeThemes = {
-  light: recommandCodeLight,
-  dark: recommandCodeDark,
+  light: recommandCode,
+  dark: recommandCode,
 };

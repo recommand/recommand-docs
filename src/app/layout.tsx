@@ -1,26 +1,30 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
-import { Geist_Mono, Rethink_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
 import { searchOptions } from "@/lib/layout.shared";
 import "./globals.css";
 import "./api-reference.css";
+import "./styles/guides.css";
+import "./styles/home.css";
+import "./styles/country-guides.css";
+import "./styles/changelog-faq.css";
 import { defaultOpenGraph, defaultTwitter, titleTemplate } from "@/lib/seo";
 
-const rethinkSans = Rethink_Sans({
-  variable: "--font-rethink-sans",
-  subsets: ["latin"],
+// The brand fonts ship in @recommand/brand. Loading them through next/font
+// preloads them and exposes the variables globals.css reads.
+const schibsted = localFont({
+  src: "../../node_modules/@recommand/brand/fonts/schibsted-grotesk.woff2",
+  variable: "--font-schibsted",
+  weight: "400 700",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "../../node_modules/@recommand/brand/fonts/geist-mono.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const nohemi = localFont({
-  src: "./_fonts/nohemi.ttf",
-  variable: "--font-nohemi",
+  weight: "400 600",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -42,7 +46,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${rethinkSans.variable} ${nohemi.variable} ${geistMono.variable}`}
+        className={`${schibsted.variable} ${geistMono.variable} flex min-h-dvh flex-col`}
       >
         <Providers>
           <RootProvider search={searchOptions} theme={{ enabled: true }}>

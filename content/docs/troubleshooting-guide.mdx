@@ -1,5 +1,5 @@
 ---
-title: Troubleshooting Guide
+title: Troubleshooting
 description: Diagnose and fix common Recommand Peppol API issues including authentication errors, validation failures, webhook problems, and document delivery issues.
 ---
 
@@ -40,6 +40,24 @@ const auth = Buffer.from("key_xxx:secret_xxx").toString("base64");
 3. **Revoked API key**
    - Check the API key status in your dashboard
    - Generate a new API key if necessary
+
+### 403 Forbidden Errors
+
+If you receive a `403 Forbidden` response with `code` set to `insufficient_permission`:
+
+```json
+{
+  "success": false,
+  "errors": {
+    "root": ["This operation needs the exchange.documents.send permission."]
+  },
+  "code": "insufficient_permission"
+}
+```
+
+Your credentials are valid, but the API key doesn't have the permission the operation needs. Give the key the permission named in the message in the API Keys section of the web app. A key can only hold permissions its creator has, so a team member who manages the team may need to grant it to you first. See [API Key Permissions](/docs/authentication#api-key-permissions).
+
+A `403` without `code` means the team can't use the operation, for example because its subscription doesn't include it. Changing the key doesn't help; check the team's billing in the web app.
 
 ### Testing Authentication
 

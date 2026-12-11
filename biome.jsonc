@@ -3,7 +3,7 @@
 // config matches it.
 //
 // files.includes skips the Fumadocs registry components under
-// src/components/api, src/components/ui and two helpers in src/lib. They are
+// src/components/api, src/components/ui and one helper in src/lib. They are
 // kept as the registry ships them, so updating them stays a clean diff; local
 // changes are listed at the top of src/components/api/schema/client.tsx.
 // css.parser.tailwindDirectives lets Biome parse Tailwind v4 at-rules.
@@ -22,7 +22,6 @@
       "!**/.claude",
       "!src/components/api",
       "!src/components/ui",
-      "!src/lib/cn.ts",
       "!src/lib/merge-refs.ts"
     ]
   },

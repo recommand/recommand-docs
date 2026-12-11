@@ -1,0 +1,109 @@
+---
+title: Playground
+description: Playground teams look and behave like production teams but deliver nothing over the real Peppol network. Create them, test sending and receiving, and simulate failures.
+---
+
+The Playground is a safe, isolated test environment. Playground teams look and behave like production teams, but they do not send documents over the real Peppol network. You can create as many playground teams as you like.
+
+How a playground differs from a live team:
+
+- No real Peppol delivery: sending is simulated
+- Email only reaches members of the playground team: an email to any other address is simulated, also on the Test Network
+- Data isolation: documents and companies stay within the playground team
+- No billing/subscription checks and no SMP registrations
+- Webhooks work the same, triggered by simulated inbound delivery
+
+Optionally, you can connect a playground to the **Peppol Test Network** for end-to-end testing with real Peppol participants. Test Network playgrounds use dedicated AP/SMP endpoints and register companies against the test infrastructure, while remaining fully separated from production.
+
+<div className='fd-steps [&_h3]:fd-step'>
+
+### Create a playground team
+
+- Console: create a new team and choose Playground
+- API:
+
+<Tabs items={['cURL', 'Node.js']} groupId="language" persist>
+  <Tab value="cURL">
+
+```bash
+curl -X POST https://app.recommand.eu/api/v1/playgrounds \
+  -u key_xxx:secret_xxx \
+  -H "Content-Type: application/json" \
+  -d '{"name":"My Playground"}'
+```
+
+  </Tab>
+  <Tab value="Node.js">
+
+```javascript
+const res = await fetch("https://app.recommand.eu/api/v1/playgrounds", {
+  method: "POST",
+  headers: {
+    Authorization:
+      "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ name: "My Playground" }),
+});
+const body = await res.json();
+// body.success === true, body.playground.isPlayground === true
+```
+
+  </Tab>
+</Tabs>
+
+### Using a playground
+
+- Use the same endpoints as production; just ensure your `{teamId}`/`{companyId}` belong to the playground team
+- Configure webhooks on the playground team to receive simulated inbound events (e.g. `document.received`)
+
+A playground that is **not** connected to the Peppol Test Network looks recipients up the way production does, and only leaves out the delivery. Sending, [verify recipient](/reference/recipients/verify-recipient) and [verify document support](/reference/recipients/verify-document-support) look a recipient up in the same place:
+
+| Recipient | Looked up in | Delivery |
+| --- | --- | --- |
+| A company in the same playground team, set up to receive | That company's [document types](/reference/company-document-types/create-company-document-type) | Simulated: the company receives the document |
+| Any other address | The production Peppol network | None: nothing leaves the playground |
+
+A send succeeds when the recipient is registered for the document type and process, as in production. Otherwise it fails with the same delivery failure category production would give: `document_not_supported` for a recipient that does not receive the document type, `recipient_not_found` for an address that is not on Peppol. A company in your playground starts with the default document types for its country; add others, such as self-billing invoices, to receive them.
+
+To test Peppol send failure handling, send to one of these recipient addresses:
+
+- `404:404` always fails, simulating a Peppol address that does not exist
+- `0208:1234567894` has the same behavior, with a valid Peppol address
+
+A failed Peppol delivery makes the send endpoint return **422** unless email delivery is configured as a fallback.
+
+These addresses only apply when delivery is simulated. Test Network playgrounds send over the real Peppol test infrastructure instead.
+
+### Check if a team is a playground
+
+<Tabs items={['cURL', 'Node.js']} groupId="language" persist>
+  <Tab value="cURL">
+
+```bash
+curl -X GET https://app.recommand.eu/api/v1/playgrounds/current \
+  -u key_xxx:secret_xxx
+```
+
+  </Tab>
+  <Tab value="Node.js">
+
+```javascript
+const res = await fetch("https://app.recommand.eu/api/v1/playgrounds/current", {
+  headers: {
+    Authorization:
+      "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
+  },
+});
+if (res.status === 404) {
+  // Not a playground team
+} else {
+  const { playground } = await res.json();
+  console.log("isPlayground:", playground.isPlayground);
+}
+```
+
+  </Tab>
+</Tabs>
+
+</div>

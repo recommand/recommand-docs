@@ -1,11 +1,15 @@
 {
-  "title": "Documentation",
+  "title": "Guides",
   "defaultOpen": true,
   "pages": [
-    "---Introduction---",
+    "---Get started---",
     "index",
+    "quickstart",
+    "playground",
+    "---Access---",
     "authentication",
-    "---How-to guides---",
+    "oauth",
+    "---Send and receive---",
     "managing-companies",
     "company-verification",
     "verifying-recipients",
@@ -18,11 +22,15 @@
     "working-with-webhooks",
     "rules",
     "suppliers-and-labels",
-    "---Peppol Basics---",
-    "ubl-format-guide",
+    "---Tools---",
+    "mcp",
+    "[Integrations](/integrations)",
+    "---Peppol and standards---",
     "peppol-network-basics",
+    "ubl-format-guide",
     "peppol-standards-and-compliance",
-    "---Troubleshooting---",
-    "troubleshooting-guide"
+    "---Help---",
+    "troubleshooting-guide",
+    "[FAQ](/faq)"
   ]
 }

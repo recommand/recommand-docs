@@ -85,7 +85,7 @@ export const audiences: readonly Audience[] = [
     id: "platform",
     label: "Many companies",
     plural: "software platforms",
-    short: "A SaaS platform, ERP, or invoicing software, ...",
+    short: "A SaaS platform, ERP or invoicing software",
     subject: (country) =>
       `${country.companies} you onboard from your own software platform`,
   },
@@ -195,7 +195,7 @@ export const directions: readonly Direction[] = [
     id: "sending-and-receiving",
     label: "Both",
     gerund: "Sending and receiving",
-    short: "Both directions",
+    short: "Send and receive documents",
     sends: true,
     receives: true,
   },

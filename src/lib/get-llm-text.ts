@@ -1,10 +1,15 @@
-import type { InferPageType } from "fumadocs-core/source";
 import { flattenMdx } from "@/lib/flatten-mdx";
-import type { docsSource } from "@/lib/source";
 
-export async function getLLMText(
-  page: InferPageType<typeof docsSource>,
-): Promise<string> {
+/** What getLLMText reads from a page of any collection. */
+type TextPage = {
+  url: string;
+  data: {
+    title: string;
+    getText: (type: "processed") => Promise<string>;
+  };
+};
+
+export async function getLLMText(page: TextPage): Promise<string> {
   const processed = await page.data.getText("processed");
 
   return `# ${page.data.title} (${page.url})

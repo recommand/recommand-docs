@@ -1,159 +1,35 @@
-import type { Item, Node } from "fumadocs-core/page-tree";
-import { DocsBody, DocsPage, DocsTitle } from "fumadocs-ui/page";
-import { ArrowUpRight } from "lucide-react";
+import { findNeighbour } from "fumadocs-core/page-tree";
+import { DocsBody, DocsPage } from "fumadocs-ui/page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { OpenAPIPage } from "@/components/api-page";
+import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx-components";
-import { renderMarkdown } from "@/lib/markdown";
+import { PageBar } from "@/components/shell/page-bar";
 import { markdownToPlainText } from "@/lib/markdown-text";
 import { openapi } from "@/lib/openapi";
-import { referenceGroupDescriptions } from "@/lib/reference-groups";
-import { metaDescription, openGraphFor, pageTitle } from "@/lib/seo";
+import { referenceGroupNames } from "@/lib/reference-groups";
+import { metaDescription, pageSeo, pageTitle } from "@/lib/seo";
 import { referenceSource } from "@/lib/source";
+import { techArticle } from "@/lib/structured-data";
+import { ReferenceOverview } from "./overview";
 
-/* Hairline rule, letterhead style: ink on light, sheet on dark */
-const hairline = "border-darkslate/10 dark:border-sheet/15";
-
-/* OpenAPI descriptions are markdown. Paragraphs stay in the muted intro style;
- * blockquotes read as the callout they are in the body. */
-const descriptionClass =
-  "prose mb-8 max-w-none text-lg text-fd-muted-foreground [&_blockquote]:my-0 [&_blockquote]:text-base [&_blockquote]:text-fd-foreground [&_p]:my-0 [&_p]:leading-relaxed";
-
-/* One list with the generator, so a new endpoint group shows up on both. */
-const groupDescriptions = referenceGroupDescriptions;
-
-interface EndpointGroup {
-  key: string;
-  name: ReactNode;
-  href: string;
-  slug: string;
-  count: number;
-}
-
-function findFirstPage(nodes: Node[]): Item | undefined {
-  for (const node of nodes) {
-    if (node.type === "page") return node;
-    if (node.type === "folder") {
-      const found = node.index ?? findFirstPage(node.children);
-      if (found) return found;
-    }
-  }
-  return undefined;
-}
-
-function countPages(nodes: Node[]): number {
-  let total = 0;
-  for (const node of nodes) {
-    if (node.type === "page") total += 1;
-    else if (node.type === "folder")
-      total += (node.index ? 1 : 0) + countPages(node.children);
-  }
-  return total;
-}
-
-function getEndpointGroups(): EndpointGroup[] {
-  const groups: EndpointGroup[] = [];
-  for (const node of referenceSource.pageTree.children) {
-    if (node.type !== "folder") continue;
-    const first = node.index ?? findFirstPage(node.children);
-    if (!first) continue;
-    const slug = first.url.split("/")[2] ?? "";
-    groups.push({
-      key: node.$id ?? first.url,
-      name: node.name,
-      href: first.url,
-      slug,
-      count: (node.index ? 1 : 0) + countPages(node.children),
-    });
-  }
-  return groups;
-}
-
-function ReferenceIndex({ description }: { description?: string }) {
-  const groups = getEndpointGroups();
-
-  return (
-    <DocsPage
-      full
-      breadcrumb={{ enabled: false }}
-      tableOfContent={{ enabled: false }}
-      tableOfContentPopover={{ enabled: false }}
-    >
-      {/* Letterhead */}
-      <header className={`border-b pb-10 ${hairline}`}>
-        <div className="eyebrow flex items-center gap-2.5 text-folder-dark dark:text-folder">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2 w-2 rounded-[2px] bg-folder"
-          />
-          Recommand · Peppol API
-        </div>
-        <div className="mt-5 grid items-end gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <h1 className="display text-4xl text-fd-foreground sm:text-5xl">
-            API Reference
-          </h1>
-          {description && (
-            <p className="max-w-md text-base leading-relaxed text-fd-muted-foreground lg:justify-self-end lg:pb-1">
-              {description}
-            </p>
-          )}
-        </div>
-      </header>
-
-      {/* Endpoint groups: ruled link rows */}
-      <section className="mt-2">
-        <div className="flex items-baseline justify-between pb-4">
-          <span className="eyebrow text-fd-muted-foreground">
-            Endpoint groups
-          </span>
-          <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
-            {String(groups.length).padStart(2, "0")} sections
-          </span>
-        </div>
-        <div className="grid gap-x-14 md:grid-cols-2">
-          {groups.map((group, i) => {
-            const description = groupDescriptions[group.slug];
-            const unit = group.slug === "models" ? "model" : "endpoint";
-            return (
-              <Link
-                key={group.key}
-                href={group.href}
-                className={`group flex items-start justify-between gap-6 border-t py-5 ${hairline}`}
-              >
-                <div className="flex min-w-0 items-start gap-4">
-                  <span className="pt-0.5 font-mono text-xs tabular-nums text-stone transition-colors group-hover:text-folder-dark dark:group-hover:text-folder">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="text-[0.9375rem] font-semibold text-fd-foreground transition-colors group-hover:text-folder-dark dark:group-hover:text-folder">
-                      {group.name}
-                    </h2>
-                    {description && (
-                      <p className="mt-1 text-sm leading-relaxed text-fd-muted-foreground">
-                        {description}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-3 pt-0.5">
-                  <span className="font-mono text-xs tabular-nums text-fd-muted-foreground">
-                    {group.count} {unit}
-                    {group.count === 1 ? "" : "s"}
-                  </span>
-                  <ArrowUpRight
-                    aria-hidden="true"
-                    className="size-4 text-fd-muted-foreground/50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-folder-dark dark:group-hover:text-folder"
-                  />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-    </DocsPage>
-  );
+/*
+ * The reference pages draw their own breadcrumb, title and pager. On phones
+ * and tablets PageBar is the one sticky row under the top bar, with the
+ * page's place in the sidebar and the button that opens the sidebar drawer.
+ */
+function pageChrome(title?: string) {
+  return {
+    breadcrumb: { enabled: false },
+    footer: { enabled: false },
+    tableOfContent: { enabled: false },
+    tableOfContentPopover: {
+      enabled: true,
+      component: <PageBar title={title} />,
+    },
+  } as const;
 }
 
 export default async function Page(props: {
@@ -163,36 +39,103 @@ export default async function Page(props: {
   const page = referenceSource.getPage(params.slug);
   if (!page) notFound();
 
-  // Index route: replace the generated Cards body with the brand index.
   if (!params.slug || params.slug.length === 0) {
-    return <ReferenceIndex description={page.data.description} />;
+    return (
+      <DocsPage full {...pageChrome("Overview")}>
+        <ReferenceOverview />
+      </DocsPage>
+    );
   }
 
   const MDX = page.data.body;
+  const isEndpoint = Boolean(
+    (page.data as { _openapi?: { method?: string } })._openapi?.method,
+  );
+  const groupName = referenceGroupNames[params.slug[0]] ?? params.slug[0];
+  const PreloadedPage = async (props: ComponentProps<typeof OpenAPIPage>) => (
+    <OpenAPIPage {...(await openapi.preloadOpenAPIPage(page))} {...props} />
+  );
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
-      <DocsTitle className="display font-normal text-3xl sm:text-4xl">
-        {page.data.title}
-      </DocsTitle>
-      {page.data.description && (
-        <div className={descriptionClass}>
-          {await renderMarkdown(page.data.description)}
-        </div>
+    <DocsPage full {...pageChrome(page.data.title)}>
+      <JsonLd
+        data={techArticle({
+          title: page.data.title,
+          description: page.data.description
+            ? markdownToPlainText(page.data.description)
+            : undefined,
+          trail: [
+            { name: "API reference", path: "/reference" },
+            { name: page.data.title, path: page.url },
+          ],
+        })}
+      />
+      {!isEndpoint && (
+        <header className="mx-auto flex w-full max-w-[1048px] flex-col gap-6">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground"
+          >
+            <Link href="/reference" className="hover:text-ink">
+              API reference
+            </Link>
+            <span aria-hidden>/</span>
+            <span>{groupName}</span>
+          </nav>
+          <h1 className="text-[32px] leading-[40px] font-semibold tracking-[-0.03em] text-ink sm:text-web-h1">
+            {page.data.title}
+          </h1>
+        </header>
       )}
-      <DocsBody>
-        <MDX
-          components={getMDXComponents({
-            OpenAPIPage: async (props: ComponentProps<typeof OpenAPIPage>) => (
-              <OpenAPIPage
-                {...(await openapi.preloadOpenAPIPage(page))}
-                {...props}
-              />
-            ),
-          })}
-        />
-      </DocsBody>
+      {isEndpoint ? (
+        <MDX components={getMDXComponents({ OpenAPIPage: PreloadedPage })} />
+      ) : (
+        <DocsBody className="mx-auto w-full max-w-[1048px]">
+          <MDX components={getMDXComponents({ OpenAPIPage: PreloadedPage })} />
+        </DocsBody>
+      )}
+      <Pager url={page.url} />
     </DocsPage>
+  );
+}
+
+/** Previous and next endpoint, in sidebar order. */
+function Pager({ url }: { url: string }) {
+  const { previous, next } = findNeighbour(referenceSource.pageTree, url);
+  if (!previous && !next) return null;
+  const card =
+    "flex grow basis-0 flex-col gap-1 rounded-xl px-5 py-4 shadow-[inset_0_0_0_1px_var(--line)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--line-strong)]";
+
+  return (
+    <nav
+      aria-label="Previous and next"
+      className="mx-auto mt-10 flex w-full max-w-[1048px] flex-col gap-4 sm:flex-row xl:pe-[500px]"
+    >
+      {previous ? (
+        <Link href={previous.url} className={card}>
+          <span className="text-[13px] leading-5 text-muted-foreground">
+            ← Previous
+          </span>
+          <span className="text-web-h4 font-semibold text-ink">
+            {previous.name}
+          </span>
+        </Link>
+      ) : (
+        <span className="hidden grow basis-0 sm:block" />
+      )}
+      {next ? (
+        <Link href={next.url} className={`${card} items-end text-end`}>
+          <span className="text-[13px] leading-5 text-muted-foreground">
+            Next →
+          </span>
+          <span className="text-web-h4 font-semibold text-ink">
+            {next.name}
+          </span>
+        </Link>
+      ) : (
+        <span className="hidden grow basis-0 sm:block" />
+      )}
+    </nav>
   );
 }
 
@@ -215,7 +158,11 @@ export async function generateMetadata(props: {
         : undefined,
       referenceContext(page.url, page.data.title),
     ),
-    openGraph: openGraphFor(page.url),
+    ...pageSeo(page.url, {
+      title: page.data.title,
+      type: "article",
+      image: "page",
+    }),
   };
 }
 

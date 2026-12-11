@@ -1,50 +1,107 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { hairline } from "@/components/letterhead";
-import type { AxisChoice } from "@/lib/country-guides-data";
+import { cx as cn } from "@/components/country-guides/cx";
+import { CodeSquare } from "@/components/country-guides/ui";
+import type { AxisChoice, AxisKey } from "@/lib/country-guides-data";
 
 /*
- * Shared chrome for the getting started pages. Everything here is plain markup
- * with no event handlers, so the same chips render from a Server Component (the
+ * Shared markup for the three questions. Everything here is plain markup with
+ * no event handlers, so the same options render from a Server Component (the
  * selector on a guide page, which only navigates) and from the client picker
  * (the hub, which answers in place). Keeping the markup in one module is what
- * stops the two selectors from drifting apart visually.
+ * stops the two from drifting apart visually.
  */
 
-export { Eyebrow } from "@/components/letterhead";
-export { hairline };
+export { Breadcrumbs, Eyebrow } from "@/components/country-guides/ui";
 
-/** The card the three questions sit in, on both the hub and every guide. */
-export const questionPanel = `rounded-2xl border p-5 sm:p-6 ${hairline} bg-paper/40 dark:bg-sheet/[0.03]`;
+/** The card the three questions sit in. */
+export const questionPanel =
+  "overflow-hidden rounded-xl bg-background shadow-[inset_0_0_0_1px_var(--line),0_1px_2px_var(--shadow-near),0_8px_24px_var(--shadow-far)]";
 
-const chipBase =
-  "group flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left no-underline transition-colors";
-const chipIdle = `${hairline} hover:border-folder-dark/40 hover:bg-paper/60 dark:hover:border-folder/40 dark:hover:bg-sheet/5`;
-const chipActive =
-  "border-folder-dark/60 bg-folder/10 dark:border-folder/60 dark:bg-folder/10";
+/** The row of three question columns inside the panel. */
+export const questionColumns = "flex flex-col p-2 lg:flex-row";
 
-export function chipClass(active: boolean): string {
-  return `${chipBase} ${active ? chipActive : chipIdle}`;
+/** One answer. Country answers are denser rows; the others are cards. */
+export function choiceClass(axis: AxisKey, active: boolean): string {
+  return cn(
+    "group flex w-full gap-3 rounded-md text-left transition-colors",
+    axis === "country" ? "items-center px-3 py-2" : "items-start px-3.5 py-3",
+    active
+      ? "bg-active shadow-[inset_0_0_0_1px_var(--line-tint-strong)]"
+      : "shadow-[inset_0_0_0_1px_var(--line)] hover:bg-hover",
+  );
 }
 
-/** The inside of a chip. Whoever renders it wraps it in the link. */
-export function ChipBody({ choice }: { choice: AxisChoice }) {
-  return (
-    <>
-      {choice.flag && (
-        <span aria-hidden="true" className="text-lg leading-none">
-          {choice.flag}
-        </span>
-      )}
-      <span className="min-w-0">
-        <span className="block font-semibold text-fd-foreground text-sm">
+/** The inside of an answer. Whoever renders it wraps it in the link. */
+export function ChoiceBody({
+  axis,
+  choice,
+  active,
+  code,
+}: {
+  axis: AxisKey;
+  choice: AxisChoice;
+  active: boolean;
+  /** ISO code for a country answer, or null for "another country". */
+  code?: string | null;
+}) {
+  if (axis === "country") {
+    return (
+      <>
+        <CodeSquare active={active} code={code ?? "+30"} />
+        <span
+          className={cn(
+            "grow text-web-label text-ink",
+            active ? "font-semibold" : "font-medium",
+          )}
+        >
           {choice.label}
         </span>
-        <span className="block text-fd-muted-foreground text-xs">
+        <span
+          className={cn(
+            "hidden shrink-0 text-right sm:block",
+            code ? "font-mono text-[12px] leading-4" : "text-[13px] leading-5",
+            active && code ? "text-primary" : "text-muted-foreground",
+          )}
+        >
+          {choice.short}
+        </span>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Radio active={active} />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span
+          className={cn(
+            "text-web-label text-ink",
+            active ? "font-semibold" : "font-medium",
+          )}
+        >
+          {choice.label}
+        </span>
+        <span className="text-[13px] leading-5 text-muted-foreground">
           {choice.short}
         </span>
       </span>
     </>
+  );
+}
+
+function Radio({ active }: { active: boolean }) {
+  return active ? (
+    <span
+      aria-hidden="true"
+      className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-primary"
+    >
+      <span className="size-1.5 rounded-full bg-primary-foreground" />
+    </span>
+  ) : (
+    <span
+      aria-hidden="true"
+      className="mt-0.5 size-4 shrink-0 rounded-full shadow-[inset_0_0_0_1.5px_var(--line-strong)]"
+    />
   );
 }
 
@@ -53,58 +110,38 @@ export function QuestionColumn({
   step,
   legend,
   id,
+  wide = false,
   children,
 }: {
   step: number;
   legend: string;
   id: string;
+  /** The country column holds six rows and gets a little more room. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a group of guide steps, not form controls, so no fieldset
-    <div aria-labelledby={id} role="group">
-      <div className="flex items-baseline gap-2" id={id}>
-        <span className="eyebrow text-folder-dark dark:text-folder">
+    // biome-ignore lint/a11y/useSemanticElements: a group of links that answer a question, not form controls, so no fieldset
+    <div
+      aria-labelledby={id}
+      className={cn(
+        "flex min-w-0 flex-col gap-2 p-4 sm:p-5 lg:basis-0",
+        wide ? "lg:grow-[1.25]" : "lg:grow",
+        step > 1 && "border-t border-line lg:border-t-0 lg:border-l",
+      )}
+      role="group"
+    >
+      <div className="flex gap-2 pb-2" id={id}>
+        <span className="font-mono text-[12px] leading-4 text-muted-foreground">
           {step}
         </span>
-        <span className="eyebrow text-stone-dark dark:text-stone">
+        <span className="text-web-eyebrow font-semibold uppercase text-muted-foreground">
           {legend}
         </span>
       </div>
-      <div className="mt-3 flex flex-col gap-2">{children}</div>
+      <div className={cn("flex flex-col", wide ? "gap-1.5" : "gap-2")}>
+        {children}
+      </div>
     </div>
-  );
-}
-
-/** Visible breadcrumb trail; its structured-data twin lives in the page. */
-export function Breadcrumbs({
-  trail,
-}: {
-  trail: { href?: string; label: string }[];
-}) {
-  return (
-    <nav aria-label="Breadcrumb" className="text-fd-muted-foreground text-sm">
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {trail.map((crumb, index) => (
-          <li className="flex items-center gap-2" key={crumb.label}>
-            {index > 0 && (
-              <span aria-hidden="true" className="text-fd-muted-foreground/50">
-                /
-              </span>
-            )}
-            {crumb.href ? (
-              <Link
-                className="no-underline transition-colors hover:text-folder-dark dark:hover:text-folder"
-                href={crumb.href}
-              >
-                {crumb.label}
-              </Link>
-            ) : (
-              <span className="text-fd-foreground">{crumb.label}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
   );
 }
