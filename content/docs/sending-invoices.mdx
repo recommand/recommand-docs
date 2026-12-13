@@ -4,6 +4,7 @@ description: Create and send Peppol-compliant invoices via the Recommand API. Co
 endpoints:
   - recipients/verify-recipient
   - sending/send-document
+  - sending/generate
 ---
 
 This guide walks you through the process of creating and sending Peppol-compliant invoices using the [Recommand API](/reference/sending/send-document).
@@ -29,7 +30,7 @@ Sending an invoice through Peppol involves:
 ## Verify the Recipient
 
 Before sending an invoice, you might want to verify if the recipient is registered in the Peppol network using the [verify endpoint](/reference/recipients/verify-recipient).
-If the recipient is not registered on the Peppol network, the send fails with a `422` and delivery failure category `recipient_not_found`, unless you configure [email delivery](/docs/email-delivery-and-notifications) as a fallback: the invoice is then emailed with its XML attached, without a Peppol attempt.
+If the recipient is not registered on the Peppol network, the send fails with a `422` and delivery failure category `recipient_not_found`, unless you configure [email delivery](/docs/email-delivery-and-notifications) as a fallback: the invoice is then emailed in the selected attachment format without a Peppol attempt.
 
 ```javascript
 async function verifyRecipient(peppolAddress) {
@@ -171,6 +172,23 @@ approved for F-tax states `Godkänd för F-skatt`. Only the seller can have one.
   }
 }
 ```
+
+### Generate a file without sending
+
+Call [Generate Document](/reference/sending/generate) with your JSON `documentType` and `document`. Set `format` at the top level of the request. Generation does not send, store or bill the document.
+
+| `format` | Default response | `recipient` |
+| --- | --- | --- |
+| `auto` or omitted | JSON with `xml`, `documentType`, `doctypeId` and `processId` | Required |
+| `xml` | The selected XML as a file | Required |
+| `pdf` | A rendered PDF | Optional |
+| `zugferd` | A PDF/A-3 with embedded EN 16931 CII | Optional |
+
+The XML options use the same format selection as sending. In `auto` mode you can also request XML directly with `Accept: application/xml`. Both PDF options skip Peppol discovery. Omit `doctypeId` and `processId` for those requests.
+
+Set `Accept: application/json` to receive JSON for any format. For PDF output, `file` contains `filename`, `mimeType` and base64-encoded `content`. ZUGFeRD also returns the embedded `xml` and any layout replacement `warnings`. When downloading the PDF directly, check the `X-Recommand-Warning` header. An incompatible media type for an explicit format returns HTTP 406.
+
+For delivery through `/send`, select [`email.format`](/docs/email-delivery-and-notifications#choose-the-attachment-format) instead.
 
 ## Send the Invoice
 

@@ -2,7 +2,7 @@
 title: Document formats for Germany
 ---
 
-## Pick the document format
+## Pick the Peppol document format
 
 Send **Peppol BIS 3 UBL** unless the recipient asks for XRechnung. When a
 recipient is only registered for XRechnung, Recommand picks it automatically;
@@ -64,11 +64,105 @@ refused, because the authority would reject the invoice; put order numbers in
   before the first send.
 </Callout>
 
+## Download or email a ZUGFeRD PDF
+
+ZUGFeRD 2.5.2 combines a readable PDF/A-3b with an embedded EN 16931 CII
+invoice or credit note. Use the same JSON `document` and `documentType`
+(`invoice` or `creditNote`) as for a send.
+
+For a download, add `format` at the top level and save the request as
+`invoice.json`. Omit `doctypeId` and `processId`. The optional `recipient`
+supplies the buyer's electronic address. This request skips Peppol
+discovery, sends nothing and stores no document in Recommand.
+
+```json title="invoice.json"
+{
+  "documentType": "invoice",
+  "format": "zugferd",
+  "document": {
+    "invoiceNumber": "INV-2026-001",
+    "issueDate": "2026-01-15",
+    "dueDate": "2026-02-15",
+    "currency": "EUR",
+    "seller": {
+      "name": "Beispiel GmbH",
+      "street": "Hauptstraße 1",
+      "city": "Berlin",
+      "postalZone": "10115",
+      "country": "DE",
+      "vatNumber": "DE123456789"
+    },
+    "buyer": {
+      "name": "Muster GmbH",
+      "street": "Markt 2",
+      "city": "Hamburg",
+      "postalZone": "20095",
+      "country": "DE",
+      "vatNumber": "DE987654321"
+    },
+    "lines": [
+      {
+        "name": "Consulting",
+        "quantity": "2",
+        "unitCode": "C62",
+        "netPriceAmount": "50.00",
+        "vat": { "category": "S", "percentage": "19" }
+      }
+    ]
+  }
+}
+```
+
+```bash
+curl --fail --show-error --dump-header headers.txt \
+  -u "$API_KEY_ID:$API_KEY_SECRET" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/pdf" \
+  --data-binary @invoice.json \
+  "https://app.recommand.eu/api/v1/$COMPANY_ID/generate" \
+  --output zugferd.pdf
+```
+
+For a JSON response use `Accept: application/json`. Decode `file.content`
+from base64 to recover the PDF. The `xml` field contains the embedded CII.
+
+For email delivery, use `POST /api/v1/{companyId}/send`. Move the format
+choice to `email.format` so it applies to email alone. Omit `doctypeId`
+and `processId` for email only.
+
+Use the same invoice data as above. This example uses `jq` to adapt the download request.
+
+```bash
+jq 'del(.format) | .recipient = null | .email = {to: ["rechnung@kunde.example"], format: "zugferd"}' \
+  invoice.json > email.json
+```
+
+To try Peppol first, set `recipient` to the buyer's Peppol address. The
+Peppol format stays the same. With the default `email.when` of
+`on_peppol_failure`, Recommand generates and emails the hybrid only after
+a definitive refusal or a failure reported after acceptance. A pending delivery
+doesn't trigger email. If the initial handover is uncertain, the API returns
+`422` with `outcomeUnknown: true` and no automatic email is scheduled.
+Check delivery before retrying. Choose `when: "always"` for an email copy.
+Both formats are then prepared before sending.
+
+Recommand uses the first embedded PDF in `document.attachments` as the
+layout. Make sure the visible content matches your JSON. Other supporting
+files stay attached. The email contains the hybrid in place of the original
+layout and standalone invoice XML.
+
+With no PDF, Recommand renders the document. If a supplied layout can't
+be converted or verified, Recommand renders a replacement and reports it
+in the `X-Recommand-Warning` download header or the send response's
+`warnings` array for immediate email delivery. For a later fallback, check
+the document's email deliveries. If the XML or PDF fails validation, the
+email delivery fails and no email is billed.
+
 ## Buyers that are not on Peppol
 
 Every German business has to be able to receive structured e-invoices, but not
 every one is on Peppol. The law does not prescribe a channel: an XRechnung or
-Peppol BIS XML delivered by email is a valid e-invoice, a PDF is not. Two ways
+Peppol BIS XML delivered by email is a valid e-invoice, a plain PDF is not. Two ways
 to reach every buyer with a structured document:
 
 **Peppol first, email as fallback (recommended).** Address the buyer by its VAT
@@ -115,6 +209,6 @@ format, validated as for a Peppol send, and attached to the email as XML.
 The invoice names the buyer's VAT number as its electronic address (BT-49), or
 the first address in `email.to` when the buyer has no VAT or enterprise
 number. XRechnung accepts the email address; Peppol BIS 3 does not, and needs
-the buyer's VAT number. Without `doctypeId`, an email-only send carries a PDF
-and no XML. See [email delivery](/docs/email-delivery-and-notifications#structured-documents-by-email)
+the buyer's VAT number. In `auto` mode, an email-only JSON send without
+`doctypeId` carries only the supplied or generated attachments. See [email delivery](/docs/email-delivery-and-notifications#structured-documents-by-email)
 for the details.
