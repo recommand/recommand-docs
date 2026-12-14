@@ -167,13 +167,16 @@ With no PDF, Recommand renders the document. If a supplied layout can't
 be converted or verified, Recommand renders a replacement and reports it
 in the `X-Recommand-Warning` download header or the send response's
 `warnings` array for immediate email delivery. For a later fallback, check
-the document's email deliveries. Recommand validates the selected
-email profile before attempting Peppol delivery, even for fallback. Invalid
-output can cause the API to reject the whole request. For email only or an
-immediate copy, Recommand also prepares the PDF before sending. Check the
-returned error before retrying.
-For a later fallback, a validation failure marks the email as failed without
-billing it. Temporary service outages during preparation are retried.
+the document's email deliveries.
+
+Recommand checks the selected email profile and validates the embedded XML
+before attempting Peppol delivery, even for fallback. If either check fails,
+the API rejects the request before sending. For email only or an immediate
+copy, Recommand also prepares and verifies the PDF before sending.
+
+For a later fallback, PDF generation happens after the Peppol failure report.
+If the PDF fails verification, the email is marked as failed and is not billed.
+Recommand retries preparation after a temporary service outage.
 
 ## Buyers that are not on Peppol
 
