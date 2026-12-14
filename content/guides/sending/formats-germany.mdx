@@ -4,16 +4,22 @@ title: Document formats for Germany
 
 ## Pick the Peppol document format
 
-Send **Peppol BIS 3 UBL** unless the recipient asks for XRechnung. When a
-recipient is only registered for XRechnung, Recommand picks it automatically;
-to ask for it explicitly, name its document type on the send request:
+Leave out `documentProfile` for automatic selection. Recommand generally
+prefers Peppol BIS Billing and selects XRechnung when the recipient only
+accepts XRechnung. For a Leitweg-ID, XRechnung takes priority.
 
-| What you send                        | `doctypeId`                                                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Invoice or credit note (default)     | not needed, defaults to Peppol BIS 3 UBL                                                                                                          |
-| XRechnung 3.0 UBL invoice            | `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::2.1`       |
-| XRechnung 3.0 UBL credit note        | `urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::2.1` |
-| XRechnung 3.0 CII invoice or credit note | `urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100::CrossIndustryInvoice##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::D16B` |
+To require an exact profile, set `documentProfile` on the send request.
+Invoices and credit notes use the same profile ID. The `documentType` field
+determines which document to send.
+
+| Peppol profile | `documentProfile` |
+| --- | --- |
+| Peppol BIS Billing 3.0 UBL | `peppol-bis-billing-3-ubl` |
+| XRechnung 3.0 UBL | `de-xrechnung-3-ubl` |
+| XRechnung 3.0 CII | `de-xrechnung-3-cii` |
+
+If your integration already supplies a technical `doctypeId`, you can keep
+using it. Choose one of `documentProfile` and `doctypeId` per output.
 
 The document you post is the same for every format. XRechnung does require a few
 fields that are optional elsewhere, and a send that misses one is refused with
@@ -66,11 +72,11 @@ refused, because the authority would reject the invoice; put order numbers in
 
 ## Download or email a ZUGFeRD PDF
 
-ZUGFeRD 2.5.2 combines a readable PDF/A-3b with an embedded EN 16931 CII
+ZUGFeRD / Factur-X EN 16931 combines a readable PDF/A-3b with an embedded EN 16931 CII
 invoice or credit note. Use the same JSON `document` and `documentType`
 (`invoice` or `creditNote`) as for a send.
 
-For a download, add `format` at the top level and save the request as
+For a download, add `documentProfile` at the top level and save the request as
 `invoice.json`. Omit `doctypeId` and `processId`. The optional `recipient`
 supplies the buyer's electronic address. This request skips Peppol
 discovery, sends nothing and stores no document in Recommand.
@@ -78,7 +84,7 @@ discovery, sends nothing and stores no document in Recommand.
 ```json title="invoice.json"
 {
   "documentType": "invoice",
-  "format": "zugferd",
+  "documentProfile": "factur-x-en16931",
   "document": {
     "invoiceNumber": "INV-2026-001",
     "issueDate": "2026-01-15",
@@ -123,17 +129,17 @@ curl --fail --show-error --dump-header headers.txt \
   --output zugferd.pdf
 ```
 
-For a JSON response use `Accept: application/json`. Decode `file.content`
+JSON is the default response. Decode `file.content`
 from base64 to recover the PDF. The `xml` field contains the embedded CII.
 
-For email delivery, use `POST /api/v1/{companyId}/send`. Move the format
-choice to `email.format` so it applies to email alone. Omit `doctypeId`
+For email delivery, use `POST /api/v1/{companyId}/send`. Move the profile
+choice to `email.documentProfile` so it applies to email alone. Omit `doctypeId`
 and `processId` for email only.
 
 Use the same invoice data as above. This example uses `jq` to adapt the download request.
 
 ```bash
-jq 'del(.format) | .recipient = null | .email = {to: ["rechnung@kunde.example"], format: "zugferd"}' \
+jq 'del(.documentProfile) | .recipient = null | .email = {to: ["rechnung@kunde.example"], documentProfile: "factur-x-en16931"}' \
   invoice.json > email.json
 ```
 
@@ -190,25 +196,27 @@ transmission is attempted as usual, and the email only goes out if that
 attempt fails.
 
 **Email only.** When you know the buyer is not on Peppol, set `recipient` to
-`null` and name the format with `doctypeId`. The invoice is written in that
-format, validated as for a Peppol send, and attached to the email as XML.
+`null` and choose the profile in `email.documentProfile`. Recommand validates
+the invoice and attaches the XML to the email.
 
 ```javascript title="XRechnung by email"
 {
   recipient: null,
   documentType: "invoice",
-  doctypeId:
-    "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::2.1",
   document: {
     // ... your invoice data
   },
-  email: { to: ["rechnung@kunde.example"] },
+  email: {
+    to: ["rechnung@kunde.example"],
+    documentProfile: "de-xrechnung-3-ubl",
+  },
 }
 ```
 
-The invoice names the buyer's VAT number as its electronic address (BT-49), or
-the first address in `email.to` when the buyer has no VAT or enterprise
-number. XRechnung accepts the email address; Peppol BIS 3 does not, and needs
-the buyer's VAT number. In `auto` mode, an email-only JSON send without
-`doctypeId` carries only the supplied or generated attachments. See [email delivery](/docs/email-delivery-and-notifications#structured-documents-by-email)
-for the details.
+Recommand uses the buyer's enterprise number or VAT number for the electronic
+address (BT-49). XRechnung also accepts the first address in `email.to` if
+neither number is available. Peppol BIS Billing requires a usable number.
+
+An email-only JSON send with no output selection or `doctypeId` carries only
+the supplied or generated attachments. See [email delivery](/docs/email-delivery-and-notifications#structured-documents-by-email)
+for details.

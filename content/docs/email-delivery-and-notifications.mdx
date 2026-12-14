@@ -52,7 +52,8 @@ const response = await fetch(
 | Field            | Description                                                                                                            | Default                                      |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | `email.when`     | `"always"` sends email regardless of the Peppol result. `"on_peppol_failure"` only sends email if Peppol delivery fails. | `"on_peppol_failure"`                        |
-| `email.format`   | Select `"auto"`, `"xml"`, `"pdf"` or `"zugferd"` for direct delivery, copies and fallback. | `"auto"` |
+| `email.documentProfile` | Select a structured XML or hybrid PDF profile for JSON billing documents. | Omitted |
+| `email.format` | Use `"pdf"` for a visual PDF. | Omitted |
 | `email.to`       | Array of recipient email addresses.                                                                                    | Required                                     |
 | `email.subject`  | Custom email subject line.                                                                                             | Auto-generated from document type and number |
 | `email.htmlBody` | Custom HTML body for the email.                                                                                        | Auto-generated                               |
@@ -84,36 +85,50 @@ When `recipient` is `null`, email becomes the primary delivery method and `email
 
 ### Choose the attachment format
 
-Set `email.format` on `/send` to choose what the buyer receives by email. This leaves the Peppol document unchanged.
+For JSON billing documents, choose the email attachment independently of the Peppol profile. The same choice applies to email-only delivery, a copy and a confirmed fallback.
 
-| Value | Email attachments |
+| Email choice | Attachments |
 | --- | --- |
-| `auto` or omitted | The prepared XML and its attachments when sending via Peppol, supplying raw XML or naming a `doctypeId`. For email-only JSON without `doctypeId`, only the supplied or generated attachments. |
-| `xml` | Structured XML and supporting files. For email-only JSON, omit `doctypeId` to use the default XML format for the document type. Its electronic address requirements still apply. |
-| `pdf` | The embedded PDF and supporting files. Recommand renders a PDF if none is attached. The email omits the standalone invoice XML. |
-| `zugferd` | A verified PDF/A-3 with the invoice XML embedded, plus supporting files. The email omits the original layout and standalone invoice XML. |
+| Omit both selectors | The prepared XML and its attachments when sending via Peppol, supplying raw XML or naming a `doctypeId`. For email-only JSON without `doctypeId`, only the supplied or generated attachments. |
+| `email.documentProfile: "peppol-bis-billing-3-ubl"` | Peppol BIS Billing XML and supporting files. Its electronic address requirements still apply. |
+| `email.documentProfile: "factur-x-en16931"` | A verified Factur-X / ZUGFeRD PDF/A-3 with embedded invoice or credit note XML, plus supporting files. The email omits the original layout and standalone XML. |
+| `email.format: "pdf"` | The embedded PDF and supporting files. Recommand renders a PDF if none is attached. The email omits the standalone invoice XML. |
 
-Use `pdf` for JSON billing documents and `zugferd` for JSON invoices and credit notes. For either PDF option, omit `doctypeId` and `processId` when `recipient` is null. For raw XML, use `auto` or `xml`.
+For email only, set `recipient: null`, provide `email.to` and omit the root `documentProfile`. When choosing an email output in that request, also omit `doctypeId` and `processId`. Raw XML retains its original content and accepts neither email selector.
 
 ### Structured Documents by Email
 
-For a hybrid PDF, set `email.format` to `"zugferd"`. Omit `doctypeId` and `processId` for email-only delivery. When sending via Peppol too, those fields continue to control the Peppol transmission. For email-only delivery and `always`, Recommand validates the hybrid before sending. With `on_peppol_failure`, Recommand builds the email attachment only after a confirmed Peppol failure. A successful Peppol delivery needs no hybrid. If validation fails during a later fallback, the email delivery is marked as failed and no email is billed. The send response reports a replaced layout in `warnings` only when the PDF was prepared during that request. See [ZUGFeRD downloads and email](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf).
+For example, to send an XRechnung invoice via Peppol and a hybrid copy by email, include these fields alongside your invoice data.
+
+```json
+{
+  "recipient": "0204:991-12345-67",
+  "documentType": "invoice",
+  "documentProfile": "de-xrechnung-3-ubl",
+  "email": {
+    "to": ["accounts@example.org"],
+    "when": "always",
+    "documentProfile": "factur-x-en16931"
+  }
+}
+```
+
+With `when: "always"`, both outputs are prepared before sending. With `when: "on_peppol_failure"`, a confirmed failure triggers the requested email delivery once. A pending transfer or uncertain handover does not trigger a second delivery for a selected email profile. Layout replacements appear in `warnings` for immediate email delivery. For later failures, check the document’s email deliveries. See [ZUGFeRD downloads and email](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf).
 
 For standalone XML, choose the format the buyer accepts.
 
-Set `doctypeId` on a send with `recipient: null`, and the document is written in that format, validated exactly as it would be for a Peppol recipient, stored with the document, and attached to the email as XML:
+For email-only delivery, set `recipient: null` and choose the XML profile in `email.documentProfile`. Recommand validates the document, stores it and attaches its XML to the email.
 
 ```javascript
 {
   recipient: null,
   documentType: "invoice",
-  doctypeId:
-    "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::2.1",
   document: {
     // ... your invoice data
   },
   email: {
     to: ["rechnung@kunde.example"],
+    documentProfile: "de-xrechnung-3-ubl",
   },
   pdfGeneration: {
     enabled: true,
@@ -121,7 +136,7 @@ Set `doctypeId` on a send with `recipient: null`, and the document is written in
 }
 ```
 
-A document that fails validation is refused with a `400` that lists the failing rules and fields, before any email is sent. Add `processId` if you need a process other than the default. Use `email.format: "zugferd"` for a PDF with embedded CII instead.
+A document that fails validation is refused with a `400` that lists the failing rules and fields, before any email is sent. Existing integrations can still use a root `doctypeId` and optional `processId` for email-only XML when both email selectors are omitted. Use `email.documentProfile: "factur-x-en16931"` for a PDF with embedded CII instead.
 
 A structured invoice names the buyer's electronic address (BT-49). Without a Peppol recipient, Recommand takes it from the document, using the first that applies:
 
@@ -165,7 +180,7 @@ When sending documents via email, you can attach a PDF in two ways:
 
 **Custom PDF.** Include your own PDF via the document's `attachments` field. This is useful if you have a branded invoice template or generate PDFs in your own system. See the [sending invoices guide](/docs/sending-invoices) for details on attachments.
 
-Use `pdfGeneration.enabled` to embed a rendered PDF in the structured document. To choose only the email attachment format, use [`email.format`](#choose-the-attachment-format).
+Use `pdfGeneration.enabled` to embed a rendered PDF in the structured document. To choose only the email attachment format, use [the email selectors](#choose-the-attachment-format).
 
 ### Response
 

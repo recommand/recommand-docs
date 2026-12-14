@@ -175,20 +175,27 @@ approved for F-tax states `Godkänd för F-skatt`. Only the seller can have one.
 
 ### Generate a file without sending
 
-Call [Generate Document](/reference/sending/generate) with your JSON `documentType` and `document`. Set `format` at the top level of the request. Generation does not send, store or bill the document.
+Call [Generate Document](/reference/sending/generate) with your JSON `documentType` and `document`. Generation does not send, store or bill the document.
 
-| `format` | Default response | `recipient` |
+| Request choice | Output | Recipient |
 | --- | --- | --- |
-| `auto` or omitted | JSON with `xml`, `documentType`, `doctypeId` and `processId` | Required |
-| `xml` | The selected XML as a file | Required |
-| `pdf` | A rendered PDF | Optional |
-| `zugferd` | A PDF/A-3 with embedded EN 16931 CII | Optional |
+| Omit both selectors | XML selected using the existing routing rules | Required |
+| `documentProfile: "peppol-bis-billing-3-ubl"` | Peppol BIS Billing XML | Supply the electronic address the profile requires |
+| `documentProfile: "de-xrechnung-3-cii"` | XRechnung CII XML | Supply the electronic address the profile requires |
+| `documentProfile: "factur-x-en16931"` | Factur-X / ZUGFeRD PDF/A-3 with embedded EN 16931 CII | Optional |
+| `format: "pdf"` | A visual PDF | Optional |
 
-The XML options use the same format selection as sending. In `auto` mode you can also request XML directly with `Accept: application/xml`. Both PDF options skip Peppol discovery. Omit `doctypeId` and `processId` for those requests.
+Choose at most one selector. A named profile fixes the output independently of recipient discovery. You can provide the receiving party's electronic address in the document for supported XML profiles. Omit `doctypeId` when selecting a profile. Omit both `doctypeId` and `processId` for PDF output.
 
-Set `Accept: application/json` to receive JSON for any format. For PDF output, `file` contains `filename`, `mimeType` and base64-encoded `content`. ZUGFeRD also returns the embedded `xml` and any layout replacement `warnings`. When downloading the PDF directly, check the `X-Recommand-Warning` header. An incompatible media type for an explicit format returns HTTP 406.
+The default response is JSON. It identifies the actual `format`, `documentType` and `documentProfile`. A visual PDF has a null profile. XML responses retain `xml`, `doctypeId` and `processId`. For PDF output, `file` contains `filename`, `mimeType` and base64-encoded `content`. A hybrid PDF also returns the embedded `xml` and any layout replacement `warnings`.
 
-For delivery through `/send`, select [`email.format`](/docs/email-delivery-and-notifications#choose-the-attachment-format) instead.
+Request `Accept: application/xml` or `Accept: application/pdf` for file bytes. A hybrid download requires the PDF media type. Check the `X-Recommand-Warning` header for a layout replacement. An incompatible media type returns HTTP 406.
+
+### Choose a profile for delivery
+
+For [Send Document](/reference/sending/send-document), omit `documentProfile` for automatic Peppol selection or set it to the exact profile the recipient requires. The selected profile must support the business document type and the requested process. For example, both invoices and credit notes use `peppol-bis-billing-3-ubl`. The API resolves the appropriate Peppol identifier for each. Check the same combination with `POST /api/v1/verify-document-support`, passing `peppolAddress`, `documentType`, `documentProfile` and optionally `processId`.
+
+Choose [email attachments](/docs/email-delivery-and-notifications#choose-the-attachment-format) independently. With a Peppol recipient, you can still use the existing technical identifiers on the Peppol request and a profile under `email`. The send operation does not accept a top-level `format`. Raw XML is sent as supplied and cannot use these new output selectors.
 
 ## Send the Invoice
 

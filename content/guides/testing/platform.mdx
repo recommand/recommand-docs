@@ -22,8 +22,8 @@ Three things worth knowing before you start:
 
 - **`POST /:companyId/generate`** accepts JSON document data and by default
   returns the validated XML, `documentType`, `doctypeId` and `processId` without
-  transmitting, storing or billing the document. Use the top-level
-  [`format` field](/docs/sending-invoices#generate-a-file-without-sending)
+  transmitting, storing or billing the document. Use the
+  [generation options](/docs/sending-invoices#generate-a-file-without-sending)
   to download XML, a rendered PDF or a ZUGFeRD invoice or credit note.
 - **Failure addresses.** In a playground that is not connected to the Peppol Test
   Network, sending to `404:404` or `0208:1234567894` always fails, so you can
