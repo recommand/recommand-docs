@@ -150,7 +150,7 @@ a failed Peppol attempt. Access points that confirm delivery during the
 request trigger fallback immediately on failure, including a timeout.
 If the receipt was lost, the buyer may receive both copies.
 
-An access point that confirms delivery later can leave the transfer pending.
+The shared French access point confirms delivery later. Until then, the transfer stays pending.
 If handover is uncertain and a later report can be matched, the API returns
 `422` with `outcomeUnknown: true`. Check the returned document `id` before
 retrying. A matching failure report triggers fallback once. A delivery
@@ -167,9 +167,11 @@ With no PDF, Recommand renders the document. If a supplied layout can't
 be converted or verified, Recommand renders a replacement and reports it
 in the `X-Recommand-Warning` download header or the send response's
 `warnings` array for immediate email delivery. For a later fallback, check
-the document's email deliveries. For email-only delivery or an
-immediate copy, invalid output can cause the API to reject the whole request
-before sending over either channel. Check the returned error before retrying.
+the document's email deliveries. Recommand validates the selected
+email profile before attempting Peppol delivery, even for fallback. Invalid
+output can cause the API to reject the whole request. For email only or an
+immediate copy, Recommand also prepares the PDF before sending. Check the
+returned error before retrying.
 For a later fallback, a validation failure marks the email as failed without
 billing it. Temporary service outages during preparation are retried.
 
@@ -199,7 +201,7 @@ emailed straight away, with the XML attached. The Peppol delivery then reports
 ```
 
 `email.when` defaults to `on_peppol_failure`. If the directory is unreachable,
-Recommand still attempts Peppol delivery. The [fallback rules](#download-or-email-a-zugferd-pdf)
+Recommand still attempts Peppol delivery. The [fallback rules](/docs/email-delivery-and-notifications#when-fallback-runs)
 apply to that attempt too.
 
 **Email only.** When you know the buyer is not on Peppol, set `recipient` to

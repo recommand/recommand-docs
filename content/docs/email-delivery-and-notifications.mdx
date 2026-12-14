@@ -111,11 +111,15 @@ For example, to send an XRechnung invoice via Peppol and a hybrid copy by email,
 }
 ```
 
-With `when: "always"`, Recommand prepares both outputs before sending. With `when: "on_peppol_failure"`, the access point determines when fallback can run.
+### When fallback runs
+
+With `when: "always"`, Recommand prepares both outputs before sending. Recommand validates the selected email profile up front, even for fallback. An invalid profile or document can therefore prevent the Peppol attempt.
+
+With `when: "on_peppol_failure"`, the access point determines when fallback can run.
 
 - If the access point returns the final result during the request, a failed attempt triggers email immediately, including a transport timeout. The recipient may receive both copies if the Peppol receipt was lost.
-- If the access point reports delivery later, an accepted transfer stays pending. A failure report triggers fallback once. A delivery confirmation cancels it.
-- If handover to that second type of access point is uncertain and Recommand can match a later report, the API returns `422` with `outcomeUnknown: true` and the stored document’s `id`. Check the document before retrying. If no report arrives, verify delivery with the recipient.
+- On the shared French access point, an accepted transfer stays pending until a delivery report arrives. A failure report triggers fallback once. A delivery confirmation cancels it.
+- If handover to the shared French access point is uncertain and Recommand can match a later report, the API returns `422` with `outcomeUnknown: true` and the stored document’s `id`. Check the document before retrying. If no report arrives, verify delivery with the recipient.
 
 If a service is temporarily unavailable while preparing attachments for a later fallback, Recommand retries preparation before emailing the recipient. Layout replacements appear in `warnings` for immediate email delivery. For later failures, check the document’s email deliveries. See [ZUGFeRD downloads and email](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf).
 
@@ -247,7 +251,7 @@ Each entry in `deliveries` represents one attempt to one address over `peppol` o
 
 The document-level `deliveryStatus` is `delivered` if any attempt is delivered, `failed` if all attempts failed, and `pending` otherwise. It is `null` when there are no deliveries. Inspect individual attempts to detect a failed channel even when another succeeded. The document list supports `deliveryStatus` and `deliveryFailed` filters.
 
-When the Peppol network says the recipient is not registered at all, Recommand does not attempt the transmission: the Peppol delivery fails with category `recipient_not_found` and email fallback, if configured, runs straight away with the selected attachment format. A lookup that fails for any other reason, such as an unreachable directory, does not count as not registered: Recommand attempts transmission as usual. The [access point’s confirmation method](#choose-the-attachment-format) determines when fallback runs.
+When the Peppol network says the recipient is not registered at all, Recommand does not attempt the transmission: the Peppol delivery fails with category `recipient_not_found` and email fallback, if configured, runs straight away with the selected attachment format. A lookup that fails for any other reason, such as an unreachable directory, does not count as not registered: Recommand attempts transmission as usual. The [access point’s confirmation method](#when-fallback-runs) determines when fallback runs.
 
 With `email.when: "on_peppol_failure"`, fallback also runs when the access point reports a failure after the send request returned. The resulting email attempts appear in `deliveries` when you fetch the document; `sentOverEmail` and `emailRecipients` in the original send response describe only what that request sent. A failed Peppol attempt is not automatically resent.
 
