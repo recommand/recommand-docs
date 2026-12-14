@@ -25,6 +25,8 @@ Branding is set once for your team and applies to every company you manage. It i
 | Text colour on the primary colour | Text on the primary colour, such as button labels. Leave it out to have a dark or light colour picked for contrast. |
 | Secondary colour | The secondary surfaces: the summary next to the form, the background of the status page, and notes. |
 | Text colour on the secondary colour | Text on the secondary colour. Leave it out to have a dark or light colour picked for contrast. |
+| Background colour | The page's own surfaces: the form, cards, the top bar and the footer. |
+| Text colour on the background colour | Text on the background colour. Leave it out to have a dark or light colour picked for contrast. |
 | Corner rounding | How rounded buttons, input fields and cards are, from 0 (square) to 24 pixels. The default is 8. |
 | Font | The font of all text on the page, chosen from the list below. |
 | Support email address | Where representatives can ask questions about verification. Shown in the footer and wherever the page points to support, instead of Recommand's support address. |
@@ -35,10 +37,10 @@ Every setting is optional. Anything you leave out keeps Recommand's default.
 
 Your colours are used exactly as you choose them, in light and dark mode. They are never darkened or lightened, so choose colours with enough contrast:
 
-- Text on the primary colour, such as button labels, should have a contrast of at least 4.5:1 with it. The same goes for text on the secondary colour.
-- The primary colour should have a contrast of at least 3:1 with what it sits on, so buttons and links stand out: the page's white (or, in dark mode, dark) surfaces, and your secondary colour.
+- Text on the primary colour, such as button labels, should have a contrast of at least 4.5:1 with it. The same goes for text on the secondary and background colours.
+- The primary colour should have a contrast of at least 3:1 with what it sits on, so buttons and links stand out: your background colour, or the page's white (in dark mode, dark) surfaces when you don't set one, and your secondary colour.
 
-The dashboard warns you when any of these is lower. When you don't choose a text colour, text gets a dark or light colour that is easy to read. The form, cards, the top bar and the footer keep their own light or dark background and text colours, so only the secondary surfaces take on your secondary colour.
+The dashboard warns you when any of these is lower. When you don't choose a text colour, text gets a dark or light colour that is easy to read. Without a background colour, the form, cards, the top bar and the footer keep their own light or dark background and text colours. The secondary surfaces keep text that is easy to read whichever of the two colours you set.
 
 ### Fonts
 
@@ -87,6 +89,8 @@ async function updateBranding() {
       primaryTextColor: null,
       secondaryColor: "#f1f5f9",
       secondaryTextColor: null,
+      backgroundColor: null,
+      backgroundTextColor: null,
       cornerRadius: 6,
       fontFamily: "inter",
       supportEmail: "support@acme.example",
@@ -147,6 +151,8 @@ To remove the logo, call [delete branding logo](/reference/branding/delete-brand
     "primaryTextColor": null,
     "secondaryColor": "#f1f5f9",
     "secondaryTextColor": null,
+    "backgroundColor": null,
+    "backgroundTextColor": null,
     "cornerRadius": 6,
     "fontFamily": "inter",
     "supportEmail": "support@acme.example",
