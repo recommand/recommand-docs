@@ -146,11 +146,16 @@ jq 'del(.documentProfile) | .recipient = null | .email = {to: ["rechnung@kunde.e
 To try Peppol first, set `recipient` to the buyer's Peppol address. The
 Peppol format stays the same. With the default `email.when` of
 `on_peppol_failure`, Recommand generates and emails the hybrid only after
-a definitive refusal or a failure reported after acceptance. A pending delivery
-doesn't trigger email. If the initial handover is uncertain, the API returns
-`422` with `outcomeUnknown: true`. Use the returned `id` to check the document
-before retrying. Only a matching failure report can trigger the saved fallback.
-If there is no match, check with the recipient before retrying. Choose `when: "always"` for an email copy.
+a failed Peppol attempt. Access points that confirm delivery during the
+request trigger fallback immediately on failure, including a timeout.
+If the receipt was lost, the buyer may receive both copies.
+
+An access point that confirms delivery later can leave the transfer pending.
+If handover is uncertain and a later report can be matched, the API returns
+`422` with `outcomeUnknown: true`. Check the returned document `id` before
+retrying. A matching failure report triggers fallback once. A delivery
+confirmation cancels it. If no report arrives, verify delivery with the buyer.
+Choose `when: "always"` for an email copy.
 Both formats are then prepared before sending.
 
 Recommand uses the first embedded PDF in `document.attachments` as the
@@ -162,8 +167,11 @@ With no PDF, Recommand renders the document. If a supplied layout can't
 be converted or verified, Recommand renders a replacement and reports it
 in the `X-Recommand-Warning` download header or the send response's
 `warnings` array for immediate email delivery. For a later fallback, check
-the document's email deliveries. If the XML or PDF fails validation, the
-email delivery fails and no email is billed.
+the document's email deliveries. For email-only delivery or an
+immediate copy, invalid output can cause the API to reject the whole request
+before sending over either channel. Check the returned error before retrying.
+For a later fallback, a validation failure marks the email as failed without
+billing it. Temporary service outages during preparation are retried.
 
 ## Buyers that are not on Peppol
 
@@ -190,11 +198,9 @@ emailed straight away, with the XML attached. The Peppol delivery then reports
 }
 ```
 
-`email.when` defaults to `on_peppol_failure`, so the email only goes out when
-Peppol delivery fails. A Peppol lookup that fails for another reason, such as a
-directory that does not answer, does not count as not registered: the
-transmission is attempted as usual, and the email only goes out if that
-attempt fails.
+`email.when` defaults to `on_peppol_failure`. If the directory is unreachable,
+Recommand still attempts Peppol delivery. The [fallback rules](#download-or-email-a-zugferd-pdf)
+apply to that attempt too.
 
 **Email only.** When you know the buyer is not on Peppol, set `recipient` to
 `null` and choose the profile in `email.documentProfile`. Recommand validates

@@ -189,7 +189,7 @@ Choose at most one selector. A named profile fixes the output independently of r
 
 The default response is JSON. It identifies the actual `format`, `documentType` and `documentProfile`. A visual PDF has a null profile. XML responses retain `xml`, `doctypeId` and `processId`. For PDF output, `file` contains `filename`, `mimeType` and base64-encoded `content`. A hybrid PDF also returns the embedded `xml` and any layout replacement `warnings`.
 
-Request `Accept: application/xml` or `Accept: application/pdf` for file bytes. A hybrid download requires the PDF media type. Check the `X-Recommand-Warning` header for a layout replacement. An incompatible media type returns HTTP 406.
+Request `Accept: application/xml` or `Accept: application/pdf` for file bytes. A hybrid download requires the PDF media type. Check the `X-Recommand-Warning` header for a layout replacement. An incompatible media type returns HTTP 406 when you select an output. With both selectors omitted, an unrecognised media type such as `text/xml` still returns JSON. Requesting only PDF for XML output or explicitly excluding all available representations returns HTTP 406.
 
 ### Choose a profile for delivery
 
