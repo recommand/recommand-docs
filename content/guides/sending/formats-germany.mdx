@@ -148,8 +148,9 @@ Peppol format stays the same. With the default `email.when` of
 `on_peppol_failure`, Recommand generates and emails the hybrid only after
 a definitive refusal or a failure reported after acceptance. A pending delivery
 doesn't trigger email. If the initial handover is uncertain, the API returns
-`422` with `outcomeUnknown: true` and no automatic email is scheduled.
-Check delivery before retrying. Choose `when: "always"` for an email copy.
+`422` with `outcomeUnknown: true`. Use the returned `id` to check the document
+before retrying. Only a matching failure report can trigger the saved fallback.
+If there is no match, check with the recipient before retrying. Choose `when: "always"` for an email copy.
 Both formats are then prepared before sending.
 
 Recommand uses the first embedded PDF in `document.attachments` as the
