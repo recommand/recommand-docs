@@ -1,0 +1,17 @@
+---
+title: Return users to your app after company verification
+description: Pass a return URL when you create or verify a company, and the status page sends the user back to your app once verification is done.
+date: 2026-12-03
+---
+
+Company verification ended on Recommand's status page, and users had to find their own way back to your onboarding. You can now tell Recommand where to send them.
+
+### What changed
+
+- **`returnUrl` on create company and verify company**: an optional absolute `https` URL in your app. Playground teams may also use `http://localhost`. See [Returning to Your App](/docs/company-verification#returning-to-your-app).
+- **The status page sends the user back**: once the verification is verified, rejected or ends in an error, the page shows the host of your URL and returns the user there after a few seconds. While a verification is in review, or when the user can still try again, it offers a button back instead.
+- **The outcome in the URL**: `verification_id` and `status` are added to your URL, so your app can show the right screen. Keep using the `company.verification` webhook for the actual result.
+
+### What you need to do
+
+Nothing, unless you want to use it. Without a `returnUrl`, verification ends on Recommand's status page as before.
