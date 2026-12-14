@@ -1,6 +1,6 @@
 ---
 title: Branding
-description: Show your own name, logo, colours, corner style and font to your customers on the pages Recommand runs for you, starting with company verification.
+description: Show your own name, logo, colours, corner style, font and support address to your customers on the pages Recommand runs for you, starting with company verification.
 ---
 
 This guide explains how to brand the pages your customers see when they go through a flow that Recommand runs for you, such as [company verification](/docs/company-verification), and what stays visible from Recommand.
@@ -19,13 +19,15 @@ Branding is set once for your team and applies to every company you manage. It i
 
 | Setting | What it changes |
 | --- | --- |
-| Display name | Shown at the top of the page when there is no logo, and as the logo's alternative text. Up to 100 characters. |
-| Logo | Shown at the top of the page. PNG, JPEG, WebP or SVG, up to 2 MB. A wide logo, such as a wordmark, works best. |
-| Primary colour | Buttons, icons and links. |
-| Text colour | Text on the primary colour, such as button labels. Leave it out to have a dark or light colour picked for contrast. |
-| Secondary colour | The page background, in light and dark mode. |
-| Corner rounding | How rounded buttons, input fields and cards are, from 0 (square) to 24 pixels. The default is 10. |
+| Display name | Shown in the top bar when there is no logo, and as the logo's alternative text. Up to 100 characters. |
+| Logo | Shown in the top bar instead of Recommand's. PNG, JPEG, WebP or SVG, up to 2 MB. A wide logo, such as a wordmark, works best. |
+| Primary colour | Buttons, links, focus rings and the progress of the steps. |
+| Text colour on the primary colour | Text on the primary colour, such as button labels. Leave it out to have a dark or light colour picked for contrast. |
+| Secondary colour | The secondary surfaces: the summary next to the form, the background of the status page, and notes. |
+| Text colour on the secondary colour | Text on the secondary colour. Leave it out to have a dark or light colour picked for contrast. |
+| Corner rounding | How rounded buttons, input fields and cards are, from 0 (square) to 24 pixels. The default is 8. |
 | Font | The font of all text on the page, chosen from the list below. |
+| Support email address | Where representatives can ask questions about verification. Shown in the footer and wherever the page points to support, instead of Recommand's support address. |
 
 Every setting is optional. Anything you leave out keeps Recommand's default.
 
@@ -33,10 +35,10 @@ Every setting is optional. Anything you leave out keeps Recommand's default.
 
 Your colours are used exactly as you choose them, in light and dark mode. They are never darkened or lightened, so choose colours with enough contrast:
 
-- Text on the primary colour, such as button labels, should have a contrast of at least 4.5:1 with it.
-- The primary colour should have a contrast of at least 3:1 with the background, so buttons, icons and links stand out. That is your secondary colour, or Recommand's own background when you don't set one.
+- Text on the primary colour, such as button labels, should have a contrast of at least 4.5:1 with it. The same goes for text on the secondary colour.
+- The primary colour should have a contrast of at least 3:1 with what it sits on, so buttons and links stand out: the page's white (or, in dark mode, dark) surfaces, and your secondary colour.
 
-The dashboard warns you when either is lower. Text that sits directly on your secondary colour, such as headings, always gets a dark or light colour that is easy to read. Form fields and other content in cards keep their own light or dark background.
+The dashboard warns you when any of these is lower. When you don't choose a text colour, text gets a dark or light colour that is easy to read. The form, cards, the top bar and the footer keep their own light or dark background and text colours, so only the secondary surfaces take on your secondary colour.
 
 ### Fonts
 
@@ -51,9 +53,11 @@ In the API, a font is identified by its lowercase name with hyphens, such as `in
 
 The company is registered on the Peppol network by Recommand, and the representative accepts Recommand's terms and a mandate to Recommand. To keep that clear, a branded page still:
 
-- shows "Powered by Recommand" at the bottom;
+- shows "Powered by Recommand" in the footer, next to Recommand's privacy notice and terms;
 - names Recommand next to the terms and in the mandate text;
-- refers representatives to Recommand's support for questions about verification.
+- says that the €0.01 verification payment, where one is asked for, goes to Recommand, since that is the name on the representative's bank statement.
+
+Without a support email address, the page refers representatives to Recommand's support for questions about verification.
 
 The identity check itself runs on the pages of our verification partner, which keep their own look and show their own privacy notice and consent.
 
@@ -63,9 +67,9 @@ If you need verification without Recommand appearing at all, contact [support@re
 
 The API key's user needs permission to manage the team. These examples use the endpoints without a team in the path, which act on the team of the API key.
 
-### Name, colours, corners and font
+### Name, colours, corners, font and support address
 
-[Update branding](/reference/branding/update-branding) replaces the name, colours, corner rounding and font in one request. `displayName` and `primaryColor` are required; send `null` to remove them. The other settings are optional, and leaving one out removes it, so always send every setting you want to keep.
+[Update branding](/reference/branding/update-branding) replaces the name, colours, corner rounding, font and support email address in one request. `displayName` and `primaryColor` are required; send `null` to remove them. The other settings are optional, and leaving one out removes it, so always send every setting you want to keep.
 
 ```javascript
 async function updateBranding() {
@@ -82,8 +86,10 @@ async function updateBranding() {
       primaryColor: "#1d4ed8",
       primaryTextColor: null,
       secondaryColor: "#f1f5f9",
+      secondaryTextColor: null,
       cornerRadius: 6,
       fontFamily: "inter",
+      supportEmail: "support@acme.example",
     }),
   });
 
@@ -91,7 +97,7 @@ async function updateBranding() {
 }
 ```
 
-Colours are hex values, as `#rrggbb` or `#rgb`, and are returned as `#rrggbb`. The response includes `effectivePrimaryTextColor`: the text colour actually used on the primary colour, yours or the one picked for contrast.
+Colours are hex values, as `#rrggbb` or `#rgb`, and are returned as `#rrggbb`. A text colour is ignored without the colour it sits on. The response includes `effectivePrimaryTextColor`: the text colour actually used on the primary colour, yours or the one picked for contrast.
 
 ### Logo
 
@@ -140,8 +146,10 @@ To remove the logo, call [delete branding logo](/reference/branding/delete-brand
     "primaryColor": "#1d4ed8",
     "primaryTextColor": null,
     "secondaryColor": "#f1f5f9",
+    "secondaryTextColor": null,
     "cornerRadius": 6,
     "fontFamily": "inter",
+    "supportEmail": "support@acme.example",
     "effectivePrimaryTextColor": "#ffffff"
   },
   "logoUploadAvailable": true
