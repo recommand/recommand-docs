@@ -117,11 +117,13 @@ With `when: "always"`, Recommand prepares both outputs before sending. Recommand
 
 With `when: "on_peppol_failure"`, the access point determines when fallback can run.
 
-- If the access point returns the final result during the request, a failed attempt triggers email immediately, including a transport timeout. The recipient may receive both copies if the Peppol receipt was lost.
+- If the access point returns the final result during the request, a failed attempt triggers email immediately, including a transport timeout. The recipient may receive both copies if the Peppol receipt was lost. If Peppol delivery is uncertain and email preparation also fails, the API returns `422` with `outcomeUnknown: true`. Confirm delivery with the recipient before resending.
 - On the shared French access point, an accepted transfer stays pending until a delivery report arrives. A failure report triggers fallback once. A delivery confirmation cancels it.
 - If handover to the shared French access point is uncertain and Recommand can match a later report, the API returns `422` with `outcomeUnknown: true` and the stored document’s `id`. Check the document before retrying. If no report arrives, verify delivery with the recipient.
 
-If a service is temporarily unavailable while preparing attachments for a later fallback, Recommand retries preparation before emailing the recipient. Layout replacements appear in `warnings` for immediate email delivery. For later failures, check the document’s email deliveries. See [ZUGFeRD downloads and email](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf).
+If Recommand temporarily cannot retrieve an attachment or generate a hybrid PDF for a later fallback, it retries preparation before emailing the recipient. Check the document’s email deliveries for failures.
+
+For immediate email delivery, the send response lists layout replacements in `warnings`. For a later fallback, Recommand records layout replacements in the audit log. See [ZUGFeRD downloads and email](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf).
 
 ### Structured Documents by Email
 

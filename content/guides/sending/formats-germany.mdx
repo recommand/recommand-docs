@@ -166,8 +166,9 @@ layout and standalone invoice XML.
 With no PDF, Recommand renders the document. If a supplied layout can't
 be converted or verified, Recommand renders a replacement and reports it
 in the `X-Recommand-Warning` download header or the send response's
-`warnings` array for immediate email delivery. For a later fallback, check
-the document's email deliveries.
+`warnings` array for immediate email delivery. For a later fallback, Recommand records
+the replacement in the audit log. Check the document's email deliveries
+for delivery failures.
 
 Recommand checks the selected email profile and validates the embedded XML
 before attempting Peppol delivery, even for fallback. If either check fails,
