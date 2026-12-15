@@ -60,16 +60,24 @@ endpoint](/reference/sending/send-document).
 
 ## Report collection on the invoices you sent
 
-`212` (collected) runs the other way: it is the seller who reports that a payment
-came in. It carries `collectedAmounts`, at least one entry naming an `amount`,
-its `currency` and the `vatPercent` it falls under. A disbursement is expressed
-as a negative amount.
+The seller sends status `212` for each payment received. Include at least one
+entry in `collectedAmounts` and split the payment by VAT rate. Each entry
+needs an `amount` with at most two decimal places, its `currency`, the applicable
+`vatPercent` and the actual `collectionDate` in `YYYY-MM-DD` format.
+Use a negative amount for a refund.
 
-`212` is not a terminal status. An invoice settled in several instalments gets
-one `212` per payment received, each carrying only the amount of that payment
-rather than the running total. Successive messages are told apart by the CDAR's
-own `id`, generated for you when you leave it off, with `statusDate` naming the
-moment of collection and `issueDate` the moment the message was written.
+```json
+{
+  "collectedAmounts": [
+    { "amount": "120.00", "currency": "EUR", "vatPercent": "20", "collectionDate": "2026-12-10" }
+  ]
+}
+```
+
+For instalments, report only the amount received in that payment. Each CDAR
+has its own `id`, generated for you when you leave it off. The `statusDate`
+records when the status was set and `issueDate` when the message was created.
+Older incoming messages may omit the collection date.
 
 Incoming CDAR messages are parsed, stored and shown next to your other documents,
 and delivered through your existing webhooks and notifications, so this is also
