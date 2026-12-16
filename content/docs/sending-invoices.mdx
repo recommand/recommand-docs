@@ -274,7 +274,8 @@ Peppol transmission took place. Keep available references to trace a transmissio
   },
   "invalidInputDetails": [
     { "path": "document.buyer.name", "message": "Required" }
-  ]
+  ],
+  "requestId": "req_01JFB3Q4ZK8M2N6P7R9S0T1V2W"
 }
 ```
 
@@ -286,6 +287,9 @@ path, so you can show them to a user as they are.
 `errors` is what you display. `invalidInputDetails` is the same information as a
 structured list, which is easier to walk in code when you want to map problems
 back onto your own form fields.
+
+`requestId` identifies the request. Log it, and include it when you contact
+support; see [Request IDs](/docs/troubleshooting-guide#request-ids).
 
 A `documentType` the API does not know, or none at all, is reported under
 `documentType` with the accepted values:
@@ -303,7 +307,8 @@ A `documentType` the API does not know, or none at all, is reported under
       "path": "documentType",
       "message": "Invalid discriminator value, accepted values are: \"invoice\", \"creditNote\", \"selfBillingInvoice\", \"selfBillingCreditNote\", \"messageLevelResponse\", \"invoiceResponse\", \"frenchInvoicingCdar\", \"xml\"."
     }
-  ]
+  ],
+  "requestId": "req_01JFB3Q4ZK8M2N6P7R9S0T1V2W"
 }
 ```
 
