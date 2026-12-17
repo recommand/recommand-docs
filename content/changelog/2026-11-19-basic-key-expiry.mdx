@@ -1,0 +1,15 @@
+---
+title: Basic API keys can expire
+description: When you create a Basic API key, you can now let it expire after a number of hours or days, as JWT keys already do.
+date: 2026-11-19
+---
+
+A Basic API key used to work until someone deleted it. A key you only need for a while, or hand to someone else, had to be remembered and removed by hand.
+
+### What changed
+
+When you create a Basic API key in Console, tick **Let this key expire** and set after how many hours or days it expires, up to 100 years. Once it expires, requests with the key get a `401`, as with an expired JWT key. See [Basic API keys](/docs/authentication#basic-api-keys).
+
+### What you need to do
+
+Nothing. Basic keys without an expiry, including every existing key, keep working until you delete them.
