@@ -1,0 +1,30 @@
+---
+title: Choose a document profile for each delivery channel
+description: Send an XRechnung over Peppol and email a ZUGFeRD copy of the same invoice in one API request.
+date: 2026-12-16
+---
+
+Your buyer may need XML over Peppol and a PDF by email. You can now choose both formats in one [Send Document request](/reference/sending/send-document) using the same JSON invoice or credit note.
+
+### Choose the Peppol and email formats
+
+Use `documentProfile` for Peppol and `email.documentProfile` for the email attachment. For example, these fields request XRechnung UBL over Peppol and a [ZUGFeRD PDF](/changelog/2026-12-16-zugferd-factur-x) by email.
+
+```json
+{
+  "documentProfile": "de-xrechnung-3-ubl",
+  "email": {
+    "to": ["accounts@example.org"],
+    "when": "always",
+    "documentProfile": "factur-x-en16931"
+  }
+}
+```
+
+Leave out the top-level `documentProfile` to let Recommand [choose a profile the Peppol recipient accepts](/docs/sending-invoices#choose-a-profile-for-delivery). You can still choose the email attachment independently.
+
+### Send a copy or keep email as a fallback
+
+Use `email.when: "always"` for a copy even when Peppol succeeds. Omit `email.when` to use [email as a fallback](/docs/email-delivery-and-notifications#when-fallback-runs). Recommand validates the email profile before attempting Peppol delivery, so an invalid email document can stop both deliveries.
+
+[See the full request and attachment options](/docs/email-delivery-and-notifications#choose-the-attachment-format).
