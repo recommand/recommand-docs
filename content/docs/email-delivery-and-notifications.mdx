@@ -136,8 +136,11 @@ If the outcome is still unclear, check with the buyer to avoid sending a duplica
 
 For a delayed fallback, Recommand creates the ZUGFeRD PDF after the failure
 report and retries temporary errors while preparing the files. If the PDF
-fails verification, the email delivery fails without a charge. Check `warnings`
-for layout replacements on immediate sends and the audit log for later ones.
+fails verification, the email delivery fails without a charge.
+
+For immediate sends, check `warnings` in the send response to see if Recommand
+replaced your PDF layout. The response arrives before a delayed fallback, so
+it cannot include a warning about that layout change.
 
 ### Structured Documents by Email
 
