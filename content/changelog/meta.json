@@ -3,8 +3,6 @@
   "defaultOpen": true,
   "pages": [
     "2026-12-16-parse-documents",
-    "2026-12-16-cii-peppol-d16b",
-    "2026-12-16-document-profiles",
     "2026-12-10-mcp-server",
     "2026-12-10-connecting-apps",
     "2026-12-10-api-key-permissions",
