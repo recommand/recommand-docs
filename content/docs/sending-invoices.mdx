@@ -29,8 +29,10 @@ Sending an invoice through Peppol involves:
 
 ## Verify the Recipient
 
-Before sending an invoice, you might want to verify if the recipient is registered in the Peppol network using the [verify endpoint](/reference/recipients/verify-recipient).
-If the recipient is not registered on the Peppol network, the send fails with a `422` and delivery failure category `recipient_not_found`, unless you configure [email delivery](/docs/email-delivery-and-notifications) as a fallback: the invoice is then emailed in the selected attachment format without a Peppol attempt.
+Use [Verify Recipient](/reference/recipients/verify-recipient) to check whether the buyer is on Peppol.
+If the buyer isn't registered, Recommand skips the Peppol attempt and uses
+[email fallback](/docs/email-delivery-and-notifications#when-fallback-runs) if you've configured it.
+Otherwise the send returns HTTP 422 with the failure category `recipient_not_found`.
 
 ```javascript
 async function verifyRecipient(peppolAddress) {
@@ -175,27 +177,67 @@ approved for F-tax states `Godkänd för F-skatt`. Only the seller can have one.
 
 ### Generate a file without sending
 
-Call [Generate Document](/reference/sending/generate) with your JSON `documentType` and `document`. Generation does not send, store or bill the document.
+Use [Generate Document](/reference/sending/generate) to preview an invoice or
+download a file for your own records. Recommand doesn't send, store or bill it.
 
-| Request choice | Output | Recipient |
-| --- | --- | --- |
-| Omit both selectors | XML selected using the existing routing rules | Required |
-| `documentProfile: "peppol-bis-billing-3-ubl"` | Peppol BIS Billing XML | Supply the electronic address the profile requires |
-| `documentProfile: "de-xrechnung-3-cii"` | XRechnung CII XML | Supply the electronic address the profile requires |
-| `documentProfile: "factur-x-en16931"` | Factur-X / ZUGFeRD PDF/A-3 with embedded EN 16931 CII | Optional |
-| `format: "pdf"` | A visual PDF | Optional |
+For example, to download a printable PDF of the invoice above, set `format`
+to `"pdf"` in the request body and ask for the file with `Accept: application/pdf`.
 
-Choose at most one selector. A named profile fixes the output independently of recipient discovery. You can provide the receiving party's electronic address in the document for supported XML profiles. Omit `doctypeId` when selecting a profile. Omit both `doctypeId` and `processId` for PDF output.
+```javascript
+const response = await fetch(
+  `https://app.recommand.eu/api/v1/${companyId}/generate`,
+  {
+    method: "POST",
+    headers: {
+      Authorization: "Basic " + Buffer.from(apiKeyId + ":" + apiKeySecret).toString("base64"),
+      "Content-Type": "application/json",
+      Accept: "application/pdf",
+    },
+    body: JSON.stringify({ documentType: "invoice", document: invoice, format: "pdf" }),
+  },
+);
+if (!response.ok) throw new Error(await response.text());
+const pdf = await response.arrayBuffer();
+```
 
-The default response is JSON. It identifies the actual `format`, `documentType` and `documentProfile`. A visual PDF has a null profile. XML responses retain `xml`, `doctypeId` and `processId`. For PDF output, `file` contains `filename`, `mimeType` and base64-encoded `content`. A hybrid PDF also returns the embedded `xml` and any layout replacement `warnings`.
+**Choose the file in the request body.** Use either `format` or `documentProfile`.
 
-Request `Accept: application/xml` or `Accept: application/pdf` for file bytes. A hybrid download requires the PDF media type. Check the `X-Recommand-Warning` header for a layout replacement. An incompatible media type returns HTTP 406 when you select an output. With both selectors omitted, an unrecognised media type such as `text/xml` still returns JSON. Requesting only PDF for XML output or explicitly excluding all available representations returns HTTP 406.
+| File you need | What to include |
+| --- | --- |
+| The XML Recommand would send over Peppol | Supply `recipient` and leave out `format` and `documentProfile`. |
+| Peppol BIS Billing XML | `documentProfile: "peppol-bis-billing-3-ubl"` |
+| XRechnung XML in CII syntax | `documentProfile: "de-xrechnung-3-cii"` |
+| [ZUGFeRD or Factur-X PDF with embedded XML](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf) | `documentProfile: "factur-x-en16931"` |
+| Printable PDF without invoice XML | `format: "pdf"` |
+
+A named profile skips recipient lookup. For XML, supply the electronic address
+the profile requires. Both PDF options work without a recipient.
+Leave out `doctypeId` when you choose a profile. For PDFs, also leave out `processId`.
+
+**Choose how to receive it with `Accept`.** Use `application/xml` for XML or
+`application/pdf` for either kind of PDF. A request for XML when generating a
+PDF returns HTTP 406. For a ZUGFeRD download, check `X-Recommand-Warning` to
+see if Recommand replaced your PDF layout.
+
+By default, you get JSON. Read `xml` for the invoice XML or decode
+`file.content` from base64 for a PDF. A ZUGFeRD response includes both,
+plus any layout warnings in `warnings`.
 
 ### Choose a profile for delivery
 
-For [Send Document](/reference/sending/send-document), omit `documentProfile` for automatic Peppol selection or set it to the exact profile the recipient requires. The selected profile must support the business document type and the requested process. For example, both invoices and credit notes use `peppol-bis-billing-3-ubl`. The API resolves the appropriate Peppol identifier for each. Check the same combination with `POST /api/v1/verify-document-support`, passing `peppolAddress`, `documentType`, `documentProfile` and optionally `processId`.
+For most invoices, pass the buyer's Peppol address in `recipient` and let
+Recommand choose a format the buyer accepts. If the buyer asks for a specific
+format, add `documentProfile` to your [send request](/reference/sending/send-document).
+For example, use `"de-xrechnung-3-ubl"` for an XRechnung invoice or credit note.
+Set `documentType` to `"invoice"` or `"creditNote"` as usual.
 
-Choose [email attachments](/docs/email-delivery-and-notifications#choose-the-attachment-format) independently. With a Peppol recipient, you can still use the existing technical identifiers on the Peppol request and a profile under `email`. The send operation does not accept a top-level `format`. Raw XML is sent as supplied and cannot use these new output selectors.
+To [check support](/reference/recipients/verify-document-support) first, pass
+the buyer's `peppolAddress`, the same `documentType` and `documentProfile`,
+and `processId` if you require a particular process.
+
+You can keep using `doctypeId` in place of `documentProfile`.
+Choose [email attachments](/docs/email-delivery-and-notifications#choose-the-attachment-format)
+separately under `email`. Only `/generate` accepts a top-level `format`.
 
 ## Send the Invoice
 
@@ -394,7 +436,7 @@ A retry under the same key never sends the invoice again:
 
 A `422` with code `idempotency_conflict` is about the key, not the invoice: a `422` of a send that failed has no `code`. It comes with a `Link` header pointing to this section.
 
-A request is refused before anything was sent when Recommand couldn't act on it, such as an invoice with invalid content or a recipient that isn't registered on Peppol, or when the sending access point refused the request before handing the invoice on.
+A request is refused before anything was sent when Recommand couldn't act on it, such as an invoice with invalid content or a recipient that isn't registered on Peppol, or when the sending access point refused the request before handing the invoice on. A send that fails on Recommand's side before anything was sent answers `500` and doesn't use up its key either, so you can retry it under the same key.
 
 Any other failure leaves it unknown whether the invoice went out, such as a lost connection to the access point, a transmission the access point reports as failed (it reports one that got no receipt from the buyer's access point the same way as one that was refused), an email the mail service didn't confirm, or an unexpected error on Recommand's side once it started sending. Its key then stays used, and a retry under it gets the same failure again, so retrying doesn't send the invoice twice. Before sending it again under a new key, check with the buyer whether the invoice arrived, and check the company's documents: after an unexpected error on Recommand's side, the invoice may have been stored as well.
 
@@ -402,15 +444,15 @@ A request can also end without a response to repeat, such as when the server sto
 
 A retry counts as the same request when it has the same method, URL, query parameters in any order and body. The body is compared as JSON, so its whitespace and the order of its keys don't matter. That also means that numbers that only differ beyond what a JavaScript number holds, such as `12345678901234567890` and `12345678901234567891`, count as the same, and that of a key an object has twice, only the last value counts.
 
-Keys are 1 to 255 printable ASCII characters and only apply within your team and the company you send for. The [IETF draft for the header](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-08#section-2.1) writes the key in double quotes; Recommand also takes it without them, as the same key. An empty header counts as no key. Any other value, or the header sent twice, gets a `400` with code `invalid_idempotency_key` and a `Link` header pointing to this section.
+Keys are 1 to 255 printable ASCII characters and only apply within your team and the company you send for. The [IETF draft for the header](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.1) writes the key in double quotes; Recommand also takes it without them, as the same key. An empty header counts as no key. Any other value, or the header sent twice, gets a `400` with code `invalid_idempotency_key` and a `Link` header pointing to this section.
 
 Recommand keeps a key for at least 24 hours after its request finished; the response's `Idempotency-Key-Expires-At` header says until when. After that, the same key starts a new request.
 
-Recommand follows the [IETF draft for the header](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-08), with these differences:
+Recommand follows the [IETF draft for the header](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09), with these differences:
 
-- It also takes a key without double quotes, as the same key, where the draft defines only the quoted one ([section 2.1](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-08#section-2.1)).
-- A request refused before anything was sent frees its key, so you can retry the corrected request under it, where the draft asks for a new key for a different request ([section 2.2](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-08#section-2.2)).
-- A retry of a request that ended without a response to repeat gets a `409`, which the draft uses only for a request that is still running ([section 2.7](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-08#section-2.7)).
+- It also takes a key without double quotes, as the same key, where the draft defines only the quoted one ([section 2.1](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.1)).
+- A request refused before anything was sent frees its key, so you can retry the corrected request under it, where the draft asks for a new key for a different request ([section 2.2](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.2)).
+- A retry of a request that ended without a response to repeat gets a `409`, which the draft uses only for a request that is still running ([section 2.7](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.7)).
 
 Without the header, every request is handled as a new one.
 
@@ -531,45 +573,33 @@ await sendPeppolInvoice();
 
 ### Country-Specific Formats and Processes
 
-The examples above send Peppol BIS 3 UBL over the standard Peppol billing
-process, which is what almost every recipient expects. Two cases need more:
+For a regulated French invoice, follow the [French sending guide](/getting-started/france/platform/sending#pick-the-french-document-format-and-process)
+to choose the format and supply the required French fields. A buyer may also
+accept Peppol BIS Billing, so automatic selection can give you a different format.
 
-- **French recipients inside the e-invoicing perimeter** are published for
-  `urn:peppol:france:billing:regulated` rather than the standard process, so name
-  it in `processId`, or send one of the French formats by naming its
-  `doctypeId`.
-- **A buyer who asks for a national CIUS**, such as SI-UBL 2.0 in the
-  Netherlands, is reached by naming that `doctypeId`. The invoice data itself
-  does not change.
-
-The [country-specific getting started guides](/getting-started) list the document
-types and processes per country, and
-[verifying recipients](/docs/verifying-recipients) covers how to check a
-combination before you rely on it.
+If a Dutch buyer asks for SI-UBL 2.0, use `documentProfile: "nl-si-ubl-2"`.
+The [country guides](/getting-started) cover other national formats.
 
 ### Sending Your Own XML
 
-If your system already produces a complete Peppol UBL or CII document, you do not
-have to take it apart and rebuild it as an invoice object. Send it as it is with
-`documentType: "xml"`:
+If you already have a UBL or CII file, set `documentType` to `"xml"` and
+pass the complete XML as a string in `document`.
 
-```json
-{
-  "recipient": "0208:0123456848",
-  "documentType": "xml",
-  "doctypeId": "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1",
-  "document": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>..."
-}
+```javascript
+const requestBody = {
+  recipient: "0208:0123456848",
+  documentType: "xml",
+  document: invoiceXml,
+};
 ```
 
-The `document` is the XML as a string. Set `doctypeId` yourself when it cannot be
-detected from the XML. Everything else about the call, including email fallback
-and the response fields, works the same way.
+Recommand reads the document type and process from the XML when it can.
+For a standard EN 16931 CII invoice or credit note over Peppol, leave out
+`doctypeId` and `processId`. Your XML must already conform to D16B.
 
-You are responsible for the contents in this mode: Recommand transports the
-document rather than building it, so a document that fails Peppol validation is
-your document to fix. See [can I send an XML document directly via the
-API](/faq/api-and-development/can-i-send-an-xml-document-directly-via-the-api).
+Recommand sends [your XML unchanged](/faq/api-and-development/can-i-send-an-xml-document-directly-via-the-api).
+If validation fails, correct the source file. To send a copy by email, leave
+out `email.format` and `email.documentProfile` as well.
 
 ### Adding Attachments
 

@@ -28,9 +28,11 @@ Authorization: Basic <base64(apiKeyId:secret)>
 
 **Creating a Basic API Key:**
 
-1. Navigate to the API Keys section in Console
-2. Create a new API key with type `basic`
-3. Store the returned `secret` securely (it's only shown once)
+1. In Console, open **API keys** and choose **Create key**
+2. Name the key and keep **Basic auth** as its **Type**
+3. Optionally tick **Let this key expire** and set **Expires after** in hours or days, up to 100 years. Without an expiry, the key works until you delete it
+4. Under **Permissions**, keep the ones the key needs (see [API key permissions](#api-key-permissions)) and choose **Create key**
+5. Copy the key ID and the secret and store them securely (the secret is only shown once)
 
 The examples below call the list companies endpoint, because it needs no input of
 its own and shows you real data back. If you only want to know whether your
@@ -378,7 +380,7 @@ If you receive a 401 Unauthorized response:
 - Verify your API key and secret are correct
 - Check if the key has been revoked
 - Ensure the Base64 encoding is correct
-- For JWT or OAuth2, ensure your token is not expired
+- Ensure your key or token is not expired: JWT keys and OAuth2 tokens always expire, Basic keys only when you set an expiry
 - Make sure the team ID you are using is correct, all API keys are team-specific
 
 ### Permission errors
