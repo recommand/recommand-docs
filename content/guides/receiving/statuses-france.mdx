@@ -60,6 +60,26 @@ The sender and issuer can also be the buyer's agent (`AB`), the seller's
 agent (`SR`), a factor (`DL`), a payee (`PE`), a payer (`PR`), an invoicer
 (`II`) or an invoicee (`IV`). Neither can be the public invoicing portal (`DFH`).
 
+### Read transmission statuses
+
+Platforms set transmission statuses (`phase` `"305"`) automatically. You
+can receive these codes but cannot send them through the API.
+
+| Status | Meaning |
+| --- | --- |
+| `200` | Submitted |
+| `201` | Issued |
+| `202` | Received by the buyer's platform |
+| `203` | Made available to the buyer |
+| `213` | The platform rejected the invoice |
+| `221` | The receiving platform does not serve the recipient's address |
+| `501` | The platform could not accept the file |
+| `601` | The platform rejected a lifecycle status message |
+
+A buyer's refusal (`210`) answers the invoice. A platform rejection (`601`)
+answers a CDAR. For `601`, `invoiceTypeCode` is `"305"` and `invoiceId`
+identifies the rejected CDAR. Match it to the `id` of the message you sent.
+
 ### Choose a processing status
 
 Send `statusCode` as a string. You can omit `phase`. Recommand sets it to
@@ -105,26 +125,6 @@ To ask the seller to correct a disputed invoice, set `requestedActionCode`
 to `NIN` and describe the correction in `requestedAction`. You can find the
 reason and action codes on the [send document
 endpoint](/reference/sending/send-document).
-
-### Read transmission statuses
-
-Platforms set transmission statuses (`phase` `"305"`) automatically. You
-can receive these codes but cannot send them through the API.
-
-| Status | Meaning |
-| --- | --- |
-| `200` | Submitted |
-| `201` | Issued |
-| `202` | Received by the buyer's platform |
-| `203` | Made available to the buyer |
-| `213` | The platform rejected the invoice |
-| `221` | The receiving platform does not serve the recipient's address |
-| `501` | The platform could not accept the file |
-| `601` | The platform rejected a lifecycle status message |
-
-A buyer's refusal (`210`) answers the invoice. A platform rejection (`601`)
-answers a CDAR. For `601`, `invoiceTypeCode` is `"305"` and `invoiceId`
-identifies the rejected CDAR. Match it to the `id` of the message you sent.
 
 ## Report collection on the invoices you sent
 
