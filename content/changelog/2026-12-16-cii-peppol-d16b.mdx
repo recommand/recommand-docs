@@ -1,0 +1,29 @@
+---
+title: Use D16B for EN 16931 CII over Peppol
+description: Update explicit CII identifiers in Peppol sends, recipient checks and receiving registrations.
+date: 2026-12-16
+---
+
+Peppol sends and document support checks now return HTTP 400 if you specify
+the generic EN 16931 CII document type ending in `::D22B`.
+
+If you [send your own XML](/docs/sending-invoices#sending-your-own-xml),
+check that it conforms to D16B. Leave out `doctypeId` and `processId` to let
+Recommand select both. Changing an identifier alone won't convert your XML.
+
+If you set the identifiers yourself, use this pair for invoices and credit notes.
+
+```json
+{
+  "doctypeId": "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100::CrossIndustryInvoice##urn:cen.eu:en16931:2017::D16B",
+  "processId": "urn:fdc:peppol.eu:poacc:en16931:any"
+}
+```
+
+[Check the buyer's registration](/reference/recipients/verify-document-support)
+before sending. For that check, pass the full document type identifier in
+`documentType` and the process in `processId`. If you receive generic CII,
+check your own [receiving document types](/reference/company-document-types/create-company-document-type)
+and register the D16B pair if it's missing.
+
+French CII CIUS and Extended keep their own D22B identifiers.

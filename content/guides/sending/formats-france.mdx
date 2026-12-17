@@ -4,56 +4,48 @@ title: Document formats for France
 
 ## Pick the French document format and process
 
-A French invoice needs three decisions: the
-format, the process, and the mandatory French content.
-
 ### The format
 
-Name the format with `doctypeId` on the send request. Leave it off and the
-recipient is looked up and the document written in the first format, in [our
-order of
-preference](/changelog/2026-08-28-automatic-document-format-routing), they are
-registered to receive. Peppol BIS 3 UBL comes first in that order, so a French
-recipient who publishes it as well receives plain BIS 3: valid on the network,
-but not what the French reform asks for inside its perimeter. Name the French
-format you want for transactions inside the perimeter.
+For a regulated French invoice or credit note, choose a French `documentProfile`
+on your JSON send request. Otherwise Recommand can select Peppol BIS Billing
+if the buyer accepts it too.
 
-| Format                     | `doctypeId`                                                                                                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| France UBL CIUS invoice    | `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:peppol:france:billing:cius:1.0::2.1`   |
-| France UBL CIUS credit note | `urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:peppol:france:billing:cius:1.0::2.1` |
-| France UBL Extended invoice | `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:extended:1.0::2.1` |
-| France CII CIUS            | `urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100::CrossIndustryInvoice##urn:cen.eu:en16931:2017#compliant#urn:peppol:france:billing:cius:1.0::D22B` |
-| France CII Extended        | `urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100::CrossIndustryInvoice##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:extended:1.0::D22B` |
-| France Factur-X            | `urn:peppol:doctype:pdf+xml##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:Factur-X:1.0::D22B`                                 |
+Start with France UBL CIUS. Choose Extended if you need additional fields,
+or Factur-X if the buyer wants a readable PDF with embedded XML.
 
-The CII and Factur-X document types carry both invoices and credit notes; the
-`documentType` field of your request decides which one it is.
+| Format | `documentProfile` |
+| --- | --- |
+| France UBL CIUS | `fr-cius-ubl` |
+| France UBL Extended | `fr-extended-ubl` |
+| France CII CIUS | `fr-cius-cii` |
+| France CII Extended | `fr-extended-cii` |
+| France Factur-X | `fr-factur-x-en16931` |
 
-Start with **France UBL CIUS** unless you have a reason not to. Extended is for
-data the CIUS does not carry, and Factur-X is for recipients who want a
-human-readable PDF as the carrier.
+Use the same profile for invoices and credit notes. Set `documentType` to
+`"invoice"` or `"creditNote"`. If you already specify `doctypeId`, leave
+out `documentProfile`.
 
 ### The process
 
-Set `countrySpecific.businessProcess` to say which side of the French perimeter
-the transaction is on. The document is then sent over the matching process:
+For JSON, set `countrySpecific.businessProcess` on the document.
 
-| `businessProcess`      | Process identifier                             | Use for                                        |
-| ---------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| `REGULATED` (default)  | `urn:peppol:france:billing:regulated`          | Transactions inside the French perimeter        |
-| `NON_REGULATED`        | `urn:peppol:france:billing:non-regulated`      | Transactions outside it                         |
+| `businessProcess` | When to use it | `processId` |
+| --- | --- | --- |
+| `REGULATED` (default) | Transactions inside the French perimeter | `urn:peppol:france:billing:regulated` |
+| `NON_REGULATED` | Transactions outside it | `urn:peppol:france:billing:non-regulated` |
 
-The recipient must have registered the document type **for that process**. Pass
-the `processId` to the [verify document support
-endpoint](/reference/recipients/verify-document-support) to check exactly that
-combination rather than "any process".
+To [check what the buyer accepts](/reference/recipients/verify-document-support),
+include `processId` with the document type and profile.
+
+**Sending your own CII XML?** If the file declares only `urn:cen.eu:en16931:2017`
+and you need the regulated French process, set `processId` to
+`urn:peppol:france:billing:regulated`. Recommand selects France CII CIUS
+automatically. The file must already contain the required French data.
 
 ### The mandatory French content
 
-French UBL, CII and Factur-X require a `countrySpecific` block with the billing
-mode and the three statements French invoices must carry. It is required for those
-document types and must be omitted for plain EN 16931 documents.
+When sending French UBL, CII or Factur-X from JSON, include the billing
+mode and the three required statements in `countrySpecific`.
 
 ```json
 {
@@ -73,20 +65,14 @@ document types and must be omitted for plain EN 16931 documents.
 payment, subcontracting and multi-seller variants, is documented on the [send
 document endpoint](/reference/sending/send-document).
 
+<Callout type="warn" title="Before you send a regulated invoice">
+  - Use the seller's nine-digit SIREN for `enterpriseNumber` and set `enterpriseNumberScheme` to `"0002"`.
+  - Set `currency` to `"EUR"`.
+  - For a credit note, include the original invoice ID and issue date in `invoiceReferences`.
+  - For Factur-X, attach a PDF layout or let Recommand render one from your invoice data.
+</Callout>
+
 ### Invoicing outside France
 
-The French formats and processes are for the French perimeter. A counterparty in
-another country is registered for the **standard** Peppol billing process, so a
-regulated document does not match anything they published.
-
-For those invoices, send plain Peppol BIS 3 UBL and leave
-the `countrySpecific` block out with it, it belongs to the French document types
-only. The rest of the invoice is unchanged.
-
-<Callout type="warn" title="Three rules that reject a French invoice">
-  - The seller's `enterpriseNumber` must be the nine-digit SIREN with
-    `enterpriseNumberScheme` `"0002"`.
-  - The currency must be `EUR`.
-  - Factur-X needs a compliant PDF/A-3 to embed the XML in: either attach one as an embedded
-    attachment, or let Recommand generate it with `pdfGeneration.enabled`.
-</Callout>
+Check which formats the buyer accepts. For a standard Peppol BIS Billing
+invoice, leave out `countrySpecific` and use the buyer's Peppol address.
