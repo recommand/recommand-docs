@@ -1,0 +1,131 @@
+---
+title: Parsing invoices and credit notes
+description: Read an XML invoice or a PDF with embedded invoice XML and check the validation result.
+endpoints:
+  - documents/parse
+---
+
+If a supplier emails you an invoice, use [Parse Document](/reference/documents/parse)
+to read the invoice number, amounts and line items as JSON. You can upload
+an XML file or a PDF with embedded invoice XML, such as ZUGFeRD or Factur-X.
+For a scan or a plain PDF, ask the supplier for the XML.
+
+Keep the original file. Recommand doesn't store the upload or the parsed
+document, add it to your inbox or trigger a webhook.
+
+## Upload one file
+
+Use [credentials](/docs/authentication#api-key-permissions) with access to
+the company and the **Generate documents** permission
+(`exchange.documents.generate`). The same permission covers generating,
+previewing and parsing documents. Your team needs access to document exchange.
+The buyer and seller come from the file.
+
+Set `COMPANY_ID`, `API_KEY_ID` and `API_KEY_SECRET`. Run this command in the
+directory containing `invoice.pdf`. For XML, change `@invoice.pdf` to `@invoice.xml`.
+
+```bash
+curl -sS -u "$API_KEY_ID:$API_KEY_SECRET" \
+  -F 'file=@invoice.pdf' \
+  "https://app.recommand.eu/api/v1/$COMPANY_ID/parse"
+```
+
+## Check the result
+
+**HTTP 200 means Recommand could read the file.** Check `validation.result`
+before importing the data. For example, a ZUGFeRD invoice returns these
+fields, among others.
+
+```json
+{
+  "success": true,
+  "format": "pdf",
+  "documentProfile": "factur-x-en16931",
+  "documentType": "invoice",
+  "document": {
+    "invoiceNumber": "INV-2026-001",
+    "currency": "EUR",
+    "totals": { "payableAmount": "119.00" }
+  },
+  "validation": { "result": "valid", "errors": [] }
+}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `valid` | The XML passed the selected rules. |
+| `invalid` | The XML failed validation. Inspect `validation.errors` for rule and field details. |
+| `not_supported` | No ruleset was available. Treat the document as unchecked. |
+| `error` | Validation could not finish. Retry with the original file. |
+
+Read `document.invoiceNumber` for an invoice or `document.creditNoteNumber`
+for a credit note. Use `documentType` to distinguish these, including
+self-billing invoices and credit notes.
+
+For PDFs, validation covers the embedded XML. Check the visible amounts
+separately if you need to confirm they match. The API doesn't check PDF/A
+conformance.
+
+## Supported profiles
+
+The response identifies the file format in `format` and the standard in
+`documentProfile`. Each row supports invoices and credit notes.
+
+| File or standard | `format` | `documentProfile` |
+| --- | --- | --- |
+| Peppol BIS Billing 3.0 UBL | `ubl` | `peppol-bis-billing-3-ubl` |
+| Peppol BIS Self-Billing 3.0 | `ubl` | `peppol-bis-self-billing-3` |
+| SI-UBL 2.0 (NLCIUS) | `ubl` | `nl-si-ubl-2` |
+| XRechnung 3.0 UBL | `ubl` | `de-xrechnung-3-ubl` |
+| XRechnung 3.0 CII | `cii` | `de-xrechnung-3-cii` |
+| EN 16931 CII | `cii` | `en16931-cii` |
+| ZUGFeRD or Factur-X EN 16931 | `pdf` | `factur-x-en16931` |
+| PDF with one generic EN 16931 CII file and no confirmed hybrid profile | `pdf` | `null` |
+
+- **UBL** needs exactly one `cbc:CustomizationID`.
+- **CII** supports type codes `380` (invoice) and `381` (credit note).
+  Other codes, including `384` for corrected invoices, return `unsupported_format`.
+  XRechnung extensions also return `unsupported_format`.
+- **PDF** needs one billing XML file that declares `urn:cen.eu:en16931:2017`.
+  The API checks the PDF metadata against the embedded file. If the profile
+  is `null`, use the result as generic EN 16931 CII. A filename such as
+  `factur-x.xml` alone doesn't identify the profile.
+
+Recommand applies the ZUGFeRD EN 16931 XML rules to identified hybrid PDFs
+and generic EN 16931 rules to other supported CII PDFs. ZUGFeRD 1.0 and
+PDFs declaring MINIMUM, BASIC WL, BASIC, EXTENDED or XRECHNUNG return
+`unsupported_format`.
+
+## Handle failures
+
+A PDF without billing XML returns HTTP 422.
+
+```json
+{
+  "success": false,
+  "code": "missing_xml",
+  "errors": { "root": ["The PDF contains no embedded billing XML."] }
+}
+```
+
+Use the error code to decide whether to correct the request or ask the supplier for another file.
+
+| HTTP | Code | What to check |
+| --- | --- | --- |
+| 400 or 415 | `invalid_upload` | Use a multipart request with one non-empty file under `file`. |
+| 413 | `file_too_large` | Check the [file limits](#file-limits). For complex PDFs, upload the billing XML directly. |
+| 422 | `unreadable_pdf` | Supply a readable, unencrypted PDF. |
+| 422 | `missing_xml` | Request the hybrid PDF or the original billing XML. |
+| 422 | `ambiguous_xml` | Supply one billing document per request. |
+| 422 | `malformed_xml` | Check XML syntax, encoding and the absence of a DTD. |
+| 422 | `unsupported_format` | Check the syntax, profile and document type against the [supported profiles](#supported-profiles). |
+| 422 | `unmappable_document` | Check the business values against the v1 invoice or credit note schema. |
+
+## File limits
+
+- Upload one non-empty `file` of up to 25 MiB. Allow your HTTP client to set
+  the multipart boundary. The multipart envelope can add up to 64 KiB.
+- PDFs may contain up to 32 attachments. The extracted files and XMP
+  metadata together can use up to 25 MiB.
+- XML must use UTF-8 without a DTD. It can contain up to 250,000 elements
+  nested up to 128 levels deep.

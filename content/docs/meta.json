@@ -18,6 +18,7 @@
     "self-billing",
     "discounts-and-surcharges",
     "receiving-documents",
+    "parsing-documents",
     "email-delivery-and-notifications",
     "working-with-webhooks",
     "rules",
