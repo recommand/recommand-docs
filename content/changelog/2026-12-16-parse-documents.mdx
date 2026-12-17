@@ -1,0 +1,15 @@
+---
+title: Read supplier invoices and credit notes as JSON
+description: Upload XML or a PDF with embedded invoice XML to get structured data and validation results.
+date: 2026-12-16
+---
+
+You can now import a supplier's invoice from an email attachment with
+[Parse Document](/reference/documents/parse). Upload the XML file or a
+ZUGFeRD or Factur-X EN 16931 PDF. Recommand returns the invoice or credit
+note as JSON without creating an inbox item.
+
+Check `validation.result` before importing. A file can be readable even
+when its XML fails validation.
+
+[Try it with a file and inspect the response](/docs/parsing-documents).
