@@ -2,22 +2,24 @@
 title: Document formats for Germany
 ---
 
-## Pick the document format
+## Pick the Peppol document format
 
-Send **Peppol BIS 3 UBL** unless the recipient asks for XRechnung. When a
-recipient is only registered for XRechnung, Recommand picks it automatically;
-to ask for it explicitly, name its document type on the send request:
+For most buyers, just send the invoice to their Peppol address. Recommand
+prefers Peppol BIS Billing for businesses and XRechnung for a Leitweg-ID.
+If a business only accepts XRechnung, Recommand selects it automatically.
 
-| What you send                        | `doctypeId`                                                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Invoice or credit note (default)     | not needed, defaults to Peppol BIS 3 UBL                                                                                                          |
-| XRechnung 3.0 UBL invoice            | `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::2.1`       |
-| XRechnung 3.0 UBL credit note        | `urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::2.1` |
-| XRechnung 3.0 CII invoice or credit note | `urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100::CrossIndustryInvoice##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::D16B` |
+If the buyer asks for a particular format, set `documentProfile` on the request.
+The same profile works for invoices and credit notes.
 
-The document you post is the same for every format. XRechnung does require a few
-fields that are optional elsewhere, and a send that misses one is refused with
-the full list before anything is transmitted:
+| Peppol profile | `documentProfile` |
+| --- | --- |
+| Peppol BIS Billing 3.0 UBL | `peppol-bis-billing-3-ubl` |
+| XRechnung 3.0 UBL | `de-xrechnung-3-ubl` |
+| XRechnung 3.0 CII | `de-xrechnung-3-cii` |
+
+If you already set `doctypeId`, leave out `documentProfile`.
+
+For XRechnung, include these fields in your invoice data.
 
 - `buyerReference` (BT-10), unless it is filled in from a Leitweg-ID (see below)
 - `paymentMeans`, at least one payment instruction
@@ -27,21 +29,18 @@ the full list before anything is transmitted:
 Peppol BIS 3 applies the same payment instruction and seller contact rules to
 every German seller, so fill them in whichever format you send.
 
-Raw XRechnung XML can be sent as it is with `documentType: "xml"`: the document
-type and process are read from the document, for UBL and CII alike. XRechnung
-3.0 extension documents and earlier XRechnung versions are sent under the
-identifier the document declares, but are not read.
+If you [supply your own XML](/docs/sending-invoices#sending-your-own-xml),
+Recommand can read XRechnung 3.0 in UBL or CII. Extensions and earlier
+versions pass through using the identifier in the file.
 
 ### Invoicing a public authority
 
-Address the authority by its Leitweg-ID, as `0204:` followed by the Leitweg-ID.
-German public authorities require XRechnung, so a document to a Leitweg-ID is
-written as XRechnung by default, also when the authority is registered for
-Peppol BIS 3 as well. The XRechnung fields listed above are therefore required.
-The same Leitweg-ID has to be the invoice's buyer reference (BT-10), so leave
-`buyerReference` out and Recommand fills it in. A different `buyerReference` is
-refused, because the authority would reject the invoice; put order numbers in
-`purchaseOrderReference` instead.
+Prefix the authority's Leitweg-ID with `0204:` in `recipient`. Recommand
+prefers XRechnung even if the authority also accepts Peppol BIS Billing.
+
+Leave `buyerReference` out to use the Leitweg-ID as the buyer reference
+(BT-10). If the authority gives you a different Leitweg-ID for that field,
+put it in `buyerReference`. Put the order number in `purchaseOrderReference`.
 
 ```json title="invoice to a public authority"
 {
@@ -64,12 +63,92 @@ refused, because the authority would reject the invoice; put order numbers in
   before the first send.
 </Callout>
 
+## Download or email a ZUGFeRD PDF
+
+A ZUGFeRD or Factur-X PDF contains a readable invoice and the XML the buyer's
+software can import. Use `factur-x-en16931` for an invoice or a credit note.
+
+**Download a PDF.** Save this example as `invoice.json` and set `COMPANY_ID`,
+`API_KEY_ID` and `API_KEY_SECRET`. The request creates a file without sending
+or storing the invoice.
+
+```json title="invoice.json"
+{
+  "documentType": "invoice",
+  "documentProfile": "factur-x-en16931",
+  "document": {
+    "invoiceNumber": "INV-2026-001",
+    "issueDate": "2026-01-15",
+    "dueDate": "2026-02-15",
+    "currency": "EUR",
+    "seller": {
+      "name": "Beispiel GmbH",
+      "street": "Hauptstraße 1",
+      "city": "Berlin",
+      "postalZone": "10115",
+      "country": "DE",
+      "vatNumber": "DE123456788"
+    },
+    "buyer": {
+      "name": "Muster GmbH",
+      "street": "Markt 2",
+      "city": "Hamburg",
+      "postalZone": "20095",
+      "country": "DE",
+      "vatNumber": "DE987654328"
+    },
+    "lines": [
+      {
+        "name": "Consulting",
+        "quantity": "2",
+        "unitCode": "C62",
+        "netPriceAmount": "50.00",
+        "vat": { "category": "S", "percentage": "19" }
+      }
+    ]
+  }
+}
+```
+
+```bash
+curl --fail --show-error --dump-header headers.txt \
+  -u "$API_KEY_ID:$API_KEY_SECRET" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/pdf" \
+  --data-binary @invoice.json \
+  "https://app.recommand.eu/api/v1/$COMPANY_ID/generate" \
+  --output zugferd.pdf
+```
+
+The command saves the PDF as `zugferd.pdf`. To get JSON instead, omit the
+`Accept` header and `--output`. You'll find the base64 PDF in `file.content`
+and the embedded CII in `xml`.
+
+**Use your own layout.** Add a PDF to `document.attachments` as the first
+embedded PDF. Check that the visible amounts and addresses match your invoice
+data. Without a layout, Recommand renders one. If Recommand has to replace
+your layout, check `X-Recommand-Warning` in `headers.txt`.
+
+**Email the PDF.** Put the profile under `email` and set `recipient` to
+`null`. This command uses `jq` to prepare the request from the same invoice.
+
+```bash
+jq 'del(.documentProfile) | .recipient = null | .email = {
+  to: ["rechnung@kunde.example"], documentProfile: "factur-x-en16931"
+}' invoice.json > email.json
+```
+
+Replace the example email address in `email.json` with your test address
+before sending the request to [Send Document](/reference/sending/send-document).
+
+To try Peppol first, put the buyer's Peppol address in `recipient`.
+The PDF then goes out [if Peppol fails](/docs/email-delivery-and-notifications#when-fallback-runs).
+Set `email.when` to `"always"` for a copy on every send.
+
 ## Buyers that are not on Peppol
 
-Every German business has to be able to receive structured e-invoices, but not
-every one is on Peppol. The law does not prescribe a channel: an XRechnung or
-Peppol BIS XML delivered by email is a valid e-invoice, a PDF is not. Two ways
-to reach every buyer with a structured document:
+Ask the buyer which file their software accepts. You can email standalone
+XML or a ZUGFeRD PDF with the invoice XML inside.
 
 **Peppol first, email as fallback (recommended).** Address the buyer by its VAT
 number, `9930:` followed by the number, and add `email.to`. When the buyer is
@@ -80,7 +159,7 @@ emailed straight away, with the XML attached. The Peppol delivery then reports
 
 ```javascript title="Peppol first, email as fallback"
 {
-  recipient: "9930:DE123456788",
+  recipient: "9930:DE987654328",
   documentType: "invoice",
   document: {
     // ... your invoice data, with the buyer's vatNumber
@@ -89,32 +168,28 @@ emailed straight away, with the XML attached. The Peppol delivery then reports
 }
 ```
 
-`email.when` defaults to `on_peppol_failure`, so the email only goes out when
-Peppol delivery fails. A Peppol lookup that fails for another reason, such as a
-directory that does not answer, does not count as not registered: the
-transmission is attempted as usual, and the email only goes out if that
-attempt fails.
-
 **Email only.** When you know the buyer is not on Peppol, set `recipient` to
-`null` and name the format with `doctypeId`. The invoice is written in that
-format, validated as for a Peppol send, and attached to the email as XML.
+`null` and choose the profile in `email.documentProfile`. Recommand validates
+the invoice and attaches the XML to the email.
 
 ```javascript title="XRechnung by email"
 {
   recipient: null,
   documentType: "invoice",
-  doctypeId:
-    "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::2.1",
   document: {
     // ... your invoice data
   },
-  email: { to: ["rechnung@kunde.example"] },
+  email: {
+    to: ["rechnung@kunde.example"],
+    documentProfile: "de-xrechnung-3-ubl",
+  },
 }
 ```
 
-The invoice names the buyer's VAT number as its electronic address (BT-49), or
-the first address in `email.to` when the buyer has no VAT or enterprise
-number. XRechnung accepts the email address; Peppol BIS 3 does not, and needs
-the buyer's VAT number. Without `doctypeId`, an email-only send carries a PDF
-and no XML. See [email delivery](/docs/email-delivery-and-notifications#structured-documents-by-email)
-for the details.
+Recommand uses the buyer's enterprise number or VAT number for the electronic
+address (BT-49). XRechnung also accepts the first address in `email.to` if
+neither number is available. Peppol BIS Billing requires a usable number.
+
+For [other attachment options](/docs/email-delivery-and-notifications#choose-the-attachment-format),
+choose the format inside `email`. Without a profile, `email.format` or
+`doctypeId`, an email-only JSON request sends just the supplied or generated attachments.

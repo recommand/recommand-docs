@@ -33,7 +33,7 @@ const response = await fetch(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      recipient: "0208:987654321",
+      recipient: "0208:0123456848",
       documentType: "invoice",
       document: {
         // ... your invoice data
@@ -52,6 +52,8 @@ const response = await fetch(
 | Field            | Description                                                                                                            | Default                                      |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | `email.when`     | `"always"` sends email regardless of the Peppol result. `"on_peppol_failure"` only sends email if Peppol delivery fails. | `"on_peppol_failure"`                        |
+| `email.documentProfile` | Select a structured XML or hybrid PDF profile for JSON billing documents. | Omitted |
+| `email.format` | Use `"pdf"` for a visual PDF. | Omitted |
 | `email.to`       | Array of recipient email addresses.                                                                                    | Required                                     |
 | `email.subject`  | Custom email subject line.                                                                                             | Auto-generated from document type and number |
 | `email.htmlBody` | Custom HTML body for the email.                                                                                        | Auto-generated                               |
@@ -61,53 +63,105 @@ Document emails are sent from Recommand's address, with the issuer's name from t
 
 ### Sending Without a Peppol Recipient
 
-For customers who aren't on the Peppol network, you can set `recipient` to `null` to send exclusively via email. This works with invoices, credit notes, self-billing invoices, and self-billing credit notes.
+Set `recipient` to `null` and supply `email.to`. Recommand ignores `email.when`
+because email is the only delivery method. For example, to email a printable
+invoice, include these fields in your send request.
 
 ```javascript
 {
   recipient: null,
   documentType: "invoice",
-  document: {
-    // ... your invoice data
-  },
+  document: invoice,
+  email: { to: ["customer@example.com"], format: "pdf" },
+}
+```
+
+### Choose the attachment format
+
+You can send different files over Peppol and by email. For example, this
+request sends an XRechnung over Peppol and emails a ZUGFeRD copy.
+
+```javascript
+{
+  recipient: "0204:991-33333TEST-33",
+  documentType: "invoice",
+  document: invoice,
+  documentProfile: "de-xrechnung-3-ubl",
   email: {
-    to: ["customer@example.com"],
-  },
-  pdfGeneration: {
-    enabled: true,
+    to: ["accounts@example.org"],
+    when: "always",
+    documentProfile: "factur-x-en16931",
   },
 }
 ```
 
-When `recipient` is `null`, email becomes the primary delivery method and `email.to` is required. The `when` field is ignored since there is no Peppol delivery to fall back from.
+Choose one of the following options inside `email` for a copy, a fallback
+or an email-only delivery. Supporting files go with the invoice.
 
-For a JSON document without a `doctypeId`, these emails carry no XML, so the PDF attachment effectively becomes the document your recipient receives. You can either let Recommand generate a PDF from your document data, or attach your own custom PDF. See [PDF Attachments](#pdf-attachments) below.
+| What the buyer needs | Field to set |
+| --- | --- |
+| A printable PDF | `email.format: "pdf"` |
+| A [ZUGFeRD or Factur-X PDF](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf) with embedded XML | `email.documentProfile: "factur-x-en16931"` |
+| Peppol BIS Billing XML | `email.documentProfile: "peppol-bis-billing-3-ubl"` |
+| XRechnung XML | `email.documentProfile: "de-xrechnung-3-ubl"` |
+
+For a printable PDF, Recommand reuses the PDF created by `pdfGeneration`
+or renders one from the invoice. An uploaded PDF stays a separate attachment.
+For ZUGFeRD, the first embedded PDF becomes the layout. In either case,
+the buyer gets the invoice as a PDF without a separate invoice XML file.
+
+**If you leave both fields out**, a copy or fallback uses the Peppol XML.
+For email-only JSON, the buyer gets just the supplied or generated attachments
+unless you specify `doctypeId` to include XML.
+
+### When fallback runs
+
+Leave `email.when` at its default, `"on_peppol_failure"`, to try Peppol first.
+Use `"always"` if the buyer wants an email copy even when Peppol succeeds.
+
+Recommand checks your chosen email profile and validates its XML before trying
+Peppol. A validation error can stop both deliveries. For an immediate copy,
+Recommand also prepares the PDF before sending.
+
+| Peppol outcome | What happens with fallback enabled |
+| --- | --- |
+| The directory confirms the buyer isn't registered | Recommand skips Peppol and sends the email immediately. |
+| The access point reports a final failure during the request | Recommand sends the email immediately. |
+| The access point normally confirms delivery during the request but times out | Recommand sends the email. A lost receipt can mean the buyer gets both copies. |
+| The shared French access point accepts the transfer for later confirmation | Recommand waits for the report. A failure triggers one fallback. A delivery confirmation cancels it. |
+
+**Before retrying a request with `outcomeUnknown: true`**, check the
+[document's deliveries](#tracking-delivery) using the returned `id` if available.
+If the outcome is still unclear, check with the buyer to avoid sending a duplicate.
+
+For a delayed fallback, Recommand creates the ZUGFeRD PDF after the failure
+report and retries temporary errors while preparing the files. If the PDF
+fails verification, the email delivery fails without a charge.
+
+For immediate sends, check `warnings` in the send response to see if Recommand
+replaced your PDF layout. The response arrives before a delayed fallback, so
+it cannot include a warning about that layout change.
 
 ### Structured Documents by Email
 
-Some buyers need a structured e-invoice, not a PDF, even when they aren't on Peppol. German businesses are the main example: from 2027, or 2028 for smaller companies, their domestic B2B invoices have to be structured e-invoices, and an XRechnung or Peppol BIS XML delivered by email counts as one, while a PDF does not.
-
-Set `doctypeId` on a send with `recipient: null`, and the document is written in that format, validated exactly as it would be for a Peppol recipient, stored with the document, and attached to the email as XML:
+For XML by email only, put the profile under `email` and leave out the
+top-level `documentProfile` and `doctypeId`. For an email-only PDF,
+also leave out `processId`.
 
 ```javascript
 {
   recipient: null,
   documentType: "invoice",
-  doctypeId:
-    "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0::2.1",
-  document: {
-    // ... your invoice data
-  },
+  document: invoice,
   email: {
     to: ["rechnung@kunde.example"],
-  },
-  pdfGeneration: {
-    enabled: true,
+    documentProfile: "de-xrechnung-3-ubl",
   },
 }
 ```
 
-A document that fails validation is refused with a `400` that lists the failing rules and fields, before any email is sent. Add `processId` if you need a process other than the default. Leave `doctypeId` out of a JSON document and nothing changes: the email carries the PDF only.
+Recommand validates the document, stores it and attaches its XML to the email.
+If validation fails, HTTP 400 lists the rules and fields to correct.
 
 A structured invoice names the buyer's electronic address (BT-49). Without a Peppol recipient, Recommand takes it from the document, using the first that applies:
 
@@ -117,9 +171,18 @@ A structured invoice names the buyer's electronic address (BT-49). Without a Pep
 
 On a self-billing invoice or credit note the receiving party is the seller, so the seller's numbers are used.
 
-Peppol BIS 3 does not accept an email address as electronic address. A Peppol BIS document is refused with a `400` when the buyer has no enterprise number and no VAT number that Peppol has a VAT scheme for (Danish, Finnish, Swedish and Icelandic VAT numbers have none). Add the enterprise number, or send XRechnung or CII, which accept the email address. French regulated documents cannot be delivered by email only: send them to a Peppol recipient.
+Peppol BIS Billing requires a usable enterprise or VAT number. If you have
+only the buyer's email address, choose a format that accepts it, such as
+XRechnung or EN 16931 CII.
 
-If your software already writes its own invoices, send the XML as it is with `documentType: "xml"`. It is validated, stored and attached to the email exactly as given, with any PDF embedded in it as a separate attachment. The document has to be an invoice, credit note, self-billing invoice or self-billing credit note in a format Recommand reads, and it carries its own electronic addresses:
+Send regulated French invoices to a Peppol recipient. For those invoices,
+email-only delivery with a selected profile or printable PDF is unavailable.
+
+If you already have the XML, use `documentType: "xml"` and leave out
+`email.documentProfile` and `email.format`. Recommand validates and attaches
+the original XML, including any embedded PDF as a separate attachment.
+The file must be a supported invoice, credit note or self-billing document
+and include its own electronic addresses.
 
 ```javascript
 {
@@ -131,8 +194,6 @@ If your software already writes its own invoices, send the XML as it is with `do
   },
 }
 ```
-
-This means you can use a single API endpoint and document format for all your customers. Recommand handles the delivery method based on the recipient.
 
 ### PDF Attachments
 
@@ -151,7 +212,7 @@ When sending documents via email, you can attach a PDF in two ways:
 
 **Custom PDF.** Include your own PDF via the document's `attachments` field. This is useful if you have a branded invoice template or generate PDFs in your own system. See the [sending invoices guide](/docs/sending-invoices) for details on attachments.
 
-Emails also include the XML document whenever one was written: on every send with a Peppol recipient, including fallback emails, and on a send without one when `doctypeId` is set.
+Use `pdfGeneration.enabled` to embed a rendered PDF in the structured document. To send a PDF by email without embedding it in the Peppol XML, set [`email.format` to `"pdf"`](#choose-the-attachment-format).
 
 ### Response
 
@@ -212,9 +273,12 @@ Each entry in `deliveries` represents one attempt to one address over `peppol` o
 
 The document-level `deliveryStatus` is `delivered` if any attempt is delivered, `failed` if all attempts failed, and `pending` otherwise. It is `null` when there are no deliveries. Inspect individual attempts to detect a failed channel even when another succeeded. The document list supports `deliveryStatus` and `deliveryFailed` filters.
 
-When the Peppol network says the recipient is not registered at all, Recommand does not attempt the transmission: the Peppol delivery fails with category `recipient_not_found` and email fallback, if configured, runs straight away with the XML attached. A lookup that fails for any other reason, such as an unreachable directory, does not count as not registered: the transmission is attempted as usual, and fallback only runs if that attempt fails.
+If the directory is unreachable, Recommand still attempts Peppol delivery.
+A failed attempt isn't automatically resent over Peppol.
 
-With `email.when: "on_peppol_failure"`, fallback also runs when the access point reports a failure after the send request returned. The resulting email attempts appear in `deliveries` when you fetch the document; `sentOverEmail` and `emailRecipients` in the original send response describe only what that request sent. A failed Peppol attempt is not automatically resent.
+For [delayed fallback](#when-fallback-runs), fetch the document and check
+`deliveries`. The original response's `sentOverEmail` and `emailRecipients`
+only describe emails sent during that request.
 
 Subscribe to [delivery status webhooks](/docs/working-with-webhooks#document-delivery-status-changed-event) or use a **Delivery status changed** rule to receive later outcomes. `document.sent` reports acceptance and includes the status known at that time.
 
