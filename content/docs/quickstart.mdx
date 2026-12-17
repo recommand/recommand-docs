@@ -19,7 +19,8 @@ endpoints:
 
 In [Console](https://app.recommand.eu), create a new team and choose **Playground**. Then open **API keys** in that team, create a key of type `basic`, and keep the key and the secret at hand: the secret is shown only once.
 
-Check that the key works. The [verify authentication endpoint](/reference/authentication/verify-auth) answers `{"success": true}`, or 401 when the key or secret is wrong.
+Use [Verify Authentication](/reference/authentication/verify-auth) to check
+the key before creating a company. An incorrect key or secret returns HTTP 401.
 
 <Tabs items={['cURL', 'JavaScript', 'Python']} groupId="language" persist>
   <Tab value="cURL">
@@ -41,7 +42,7 @@ const auth =
 const res = await fetch("https://app.recommand.eu/api/core/auth/verify", {
   headers: { Authorization: auth },
 });
-console.log(await res.json()); // { success: true }
+console.log(await res.json());
 ```
 
   </Tab>
@@ -53,11 +54,16 @@ import requests
 auth = ("key_xxx", "secret_xxx")
 
 res = requests.get("https://app.recommand.eu/api/core/auth/verify", auth=auth)
-print(res.json())  # {'success': True}
+print(res.json())
 ```
 
   </Tab>
 </Tabs>
+
+Check that `teams[0].name` is your playground. In `teams[0].permissions`,
+look for `exchange.companies.write` to create the company and
+`exchange.documents.send` to send your test invoice. If either is missing,
+[edit the key's permissions](/docs/authentication#api-key-permissions) in Console.
 
 ### Add a company
 

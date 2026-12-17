@@ -34,13 +34,13 @@ Authorization: Basic <base64(apiKeyId:secret)>
 4. Under **Permissions**, keep the ones the key needs (see [API key permissions](#api-key-permissions)) and choose **Create key**
 5. Copy the key ID and the secret and store them securely (the secret is only shown once)
 
-The examples below call the list companies endpoint, because it needs no input of
-its own and shows you real data back. If you only want to know whether your
-credentials work, call the [verify authentication
-endpoint](/reference/authentication/verify-auth) instead: it answers
-`{"success": true}` or 401 and nothing else.
+To check your key, call [Verify Authentication](/reference/authentication/verify-auth).
 
 <include cwd lang="bash">content/samples/verify-credentials.sh</include>
+
+A valid key returns its team and the [permissions it has in that team](/docs/permissions#check-your-access).
+An invalid or expired key returns HTTP 401. The examples below list companies,
+which also requires `exchange.companies.read`.
 
 **Examples**
 
@@ -221,7 +221,10 @@ Every API key has its own permissions, so a key can do what the tool using it ne
 - **Only in its own team**: a key's permissions apply in the team it was created in.
 - **One permission per operation**: each operation on a team's data needs one permission, which the [API reference](/reference) names in its `403` response. Lookups that don't touch a team's data, such as checking whether a participant is on the Peppol network, need none.
 
-Permissions are named `<area>.<resource>.<action>`, such as `exchange.documents.read` or `exchange.documents.send`. Most resources have `read`, `write` (create and change) and `delete`. Sending, generating, exporting and marking documents as read each have their own permission, so a key that reads documents can't also send them.
+Use the [team permissions table](/docs/permissions) to match the names in Console
+to the IDs the API returns. For example, a key with `exchange.documents.read`
+can read the inbox. To mark an invoice as read, it also needs
+`exchange.documents.mark_as_read`.
 
 A request whose key lacks the permission it needs gets a `403`, with `code` set to `insufficient_permission` and the permission in the message. Creating or changing a key with a permission you don't hold, or a key giving a team member a permission it doesn't hold itself, gets the same answer:
 

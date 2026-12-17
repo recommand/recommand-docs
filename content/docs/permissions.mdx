@@ -1,0 +1,151 @@
+---
+title: Team permissions
+description: Check what your API key or OAuth token can do in each team and find the permission ID for each action in Console.
+endpoints:
+  - authentication/verify-auth
+---
+
+Give your integration the permissions it needs for each step. For example,
+to import invoices from the inbox, start with `exchange.documents.read`.
+Add `exchange.documents.mark_as_read` if the integration should also remove
+the imported invoices from the inbox by marking them as read.
+
+## Check your access
+
+Call [Verify Authentication](/reference/authentication/verify-auth) with
+your API key or [OAuth access token](/docs/oauth#calling-the-api).
+The request works without a team ID or permission to read documents.
+
+```bash
+curl -u "$API_KEY:$API_SECRET" https://app.recommand.eu/api/core/auth/verify
+```
+
+A key for an invoice importer might return the following response.
+
+```json
+{
+  "success": true,
+  "teams": [
+    {
+      "id": "team_01JHKN4YMAJ4TGZ3ZJ6QH9W7M0",
+      "name": "North Quay Logistics",
+      "permissions": ["exchange.documents.mark_as_read", "exchange.documents.read"]
+    }
+  ]
+}
+```
+
+An API key lists its own team. An OAuth token lists each team the user
+granted your app. Check the `permissions` array for the team you're working
+with. It includes only permissions the user still holds. A signed-in
+browser session omits `teams`.
+
+## Choose permissions
+
+For an [API key](/docs/authentication#api-key-permissions), select the name
+in Console. For [OAuth](/docs/oauth#which-permissions-an-app-can-get), use
+the ID as a scope. The OAuth column shows what a connected app can request.
+
+- **Yes** means the user can grant the permission.
+- **Opt-in** means the user must tick it on the consent screen.
+- **No** means the action is unavailable to connected apps.
+
+### Documents
+
+Use **Generate documents** to preview or generate a document, or to parse
+a supplier's file. **Label documents** lets you add and remove labels on
+existing documents. Sending an invoice requires **Send documents**.
+
+| Console | Permission ID | OAuth |
+| --- | --- | --- |
+| Read documents | `exchange.documents.read` | Yes |
+| Mark documents as read | `exchange.documents.mark_as_read` | Yes |
+| Generate documents | `exchange.documents.generate` | Yes |
+| Send documents | `exchange.documents.send` | Opt-in |
+| Export documents | `exchange.documents.export` | Yes |
+| Label documents | `exchange.documents.write` | Yes |
+| Delete documents | `exchange.documents.delete` | Yes |
+
+### Companies and Peppol registration
+
+**Manage companies** covers creating, updating and verifying companies.
+**Migrate identifiers** lets you move an identifier from another access
+point with a migration key. Document types control which files a company
+can receive.
+
+| Console | Permission ID | OAuth |
+| --- | --- | --- |
+| Read companies | `exchange.companies.read` | Yes |
+| Manage companies | `exchange.companies.write` | Yes |
+| Delete companies | `exchange.companies.delete` | Yes |
+| Read identifiers | `exchange.identifiers.read` | Yes |
+| Manage identifiers | `exchange.identifiers.write` | Yes |
+| Delete identifiers | `exchange.identifiers.delete` | Yes |
+| Migrate identifiers | `exchange.identifiers.migrate` | No |
+| Read document types | `exchange.document_types.read` | Yes |
+| Manage document types | `exchange.document_types.write` | Yes |
+| Delete document types | `exchange.document_types.delete` | Yes |
+
+### Customers, suppliers and labels
+
+| Console | Permission ID | OAuth |
+| --- | --- | --- |
+| Read customers | `exchange.customers.read` | Yes |
+| Manage customers | `exchange.customers.write` | Yes |
+| Delete customers | `exchange.customers.delete` | Yes |
+| Read suppliers | `exchange.suppliers.read` | Yes |
+| Manage suppliers | `exchange.suppliers.write` | Yes |
+| Delete suppliers | `exchange.suppliers.delete` | Yes |
+| Read labels | `exchange.labels.read` | Yes |
+| Manage labels | `exchange.labels.write` | Yes |
+| Delete labels | `exchange.labels.delete` | Yes |
+
+### Rules, webhooks and email notifications
+
+| Console | Permission ID | OAuth |
+| --- | --- | --- |
+| Read rules | `core.rules.read` | Yes |
+| Manage rules | `core.rules.write` | Opt-in |
+| Delete rules | `core.rules.delete` | Yes |
+| Read webhooks | `exchange.webhooks.read` | No |
+| Manage webhooks | `exchange.webhooks.write` | Opt-in |
+| Delete webhooks | `exchange.webhooks.delete` | Yes |
+| Read notification email addresses | `exchange.notification_email_addresses.read` | Yes |
+| Manage notification email addresses | `exchange.notification_email_addresses.write` | Opt-in |
+| Delete notification email addresses | `exchange.notification_email_addresses.delete` | Yes |
+
+### Integrations and French e-reporting
+
+**Manage e-reporting** lets you change a company's declarant.
+To file a report, use **Submit e-reporting**.
+
+| Console | Permission ID | OAuth |
+| --- | --- | --- |
+| Read integrations | `exchange.integrations.read` | No |
+| Manage integrations | `exchange.integrations.write` | No |
+| Delete integrations | `exchange.integrations.delete` | Yes |
+| Read e-reporting | `exchange.reporting.read` | Yes |
+| Manage e-reporting | `exchange.reporting.write` | Yes |
+| Submit e-reporting | `exchange.reporting.submit` | Yes |
+
+### Team, API keys and billing
+
+**Manage team** includes changing members' permissions. A team manager
+can grant themselves any team permission.
+
+| Console | Permission ID | OAuth |
+| --- | --- | --- |
+| Read members | `core.members.read` | Opt-in |
+| Manage team | `core.team.manage` | No |
+| Read API keys | `core.api_keys.read` | No |
+| Manage API keys | `core.api_keys.write` | No |
+| Delete API keys | `core.api_keys.delete` | No |
+| Read billing | `admin.billing.read` | Opt-in |
+| Manage billing | `admin.billing.write` | Opt-in |
+
+## If a permission is missing
+
+The [API reference](/reference) names the permission for each operation
+that needs one. If an API key receives HTTP 403 with `insufficient_permission`,
+check the key and its owner's access in that team. For OAuth, check the
+[error response](/docs/oauth#troubleshooting) before requesting access again.
