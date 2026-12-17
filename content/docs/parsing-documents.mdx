@@ -15,9 +15,11 @@ document, add it to your inbox or trigger a webhook.
 
 ## Upload one file
 
-Use [API credentials](/docs/authentication) with access to the company and
-the `exchange.documents.generate` permission. Your team needs access to
-document exchange. The buyer and seller come from the file.
+Use [credentials](/docs/authentication#api-key-permissions) with access to
+the company and the **Generate documents** permission
+(`exchange.documents.generate`). The same permission covers generating,
+previewing and parsing documents. Your team needs access to document exchange.
+The buyer and seller come from the file.
 
 Set `COMPANY_ID`, `API_KEY_ID` and `API_KEY_SECRET`. Run this command in the
 directory containing `invoice.pdf`. For XML, change `@invoice.pdf` to `@invoice.xml`.
