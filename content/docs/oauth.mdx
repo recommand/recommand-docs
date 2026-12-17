@@ -85,7 +85,7 @@ https://app.recommand.eu/oauth/authorize
 ```
 
 - `code_challenge` is required, with the `S256` method.
-- `scope` lists the [permissions](/docs/authentication#api-key-permissions) your app asks for, separated by spaces. Without a `scope`, your app is offered every permission it can be granted.
+- `scope` lists the [permissions](/docs/permissions) your app asks for, separated by spaces. Without a `scope`, your app is offered every permission it can be granted.
 - `resource` names what the token is for ([RFC 8707, section 2](https://www.rfc-editor.org/rfc/rfc8707#section-2)): the API, `https://app.recommand.eu/api`, or the [MCP server](/docs/mcp), `https://app.recommand.eu/mcp`. Without it, the token is for the API. A token only works on the resource it's for.
 
 The user signs in if needed and sees the consent screen. They tick the teams your app gets, one or more, and the permissions it gets there. Each team only gets the permissions the user holds in it.
@@ -96,9 +96,13 @@ If the request itself is wrong, the user sees the error. Once your client ID and
 
 ### Which permissions an app can get
 
-- An app gets at most what the user holds as a member of each team. A Recommand admin's access never carries over to an app.
-- Managing the team, seeing or managing its API keys, seeing or setting up its integrations, seeing its webhooks, whose secrets sign their deliveries, and moving Peppol identifiers between access points are never available to apps: an app holding them could keep access, or act for the team, after it's disconnected.
-- Some permissions start unticked on the consent screen, so the user only grants them deliberately: reading the team's members, managing rules, webhooks and notification email addresses, sending documents, and billing.
+Use the [team permissions table](/docs/permissions) to choose the scopes
+your app needs. The user can grant only the permissions they hold in each team.
+For example, to read invoices and mark them as read, request
+`exchange.documents.read exchange.documents.mark_as_read`.
+
+Some permissions, including sending documents, start unticked on the consent
+screen. Others, such as managing API keys, are unavailable to connected apps.
 
 ## Getting tokens
 
@@ -146,16 +150,30 @@ Every refresh returns a new refresh token, valid for 30 days; store it and drop 
 
 ## Calling the API
 
-Send the access token as a bearer token:
+To see which teams your token can access, call [Verify Authentication](/reference/authentication/verify-auth)
+without a `Recommand-Team` header.
 
 ```bash
-curl -H "Authorization: Bearer <access token>" https://app.recommand.eu/api/v1/companies
+curl -H "Authorization: Bearer $ACCESS_TOKEN" https://app.recommand.eu/api/core/auth/verify
 ```
 
-- **One team:** with a grant for a single team, every request acts in that team.
-- **Several teams:** a request whose path names something of a team, such as a company, a document, a webhook or a label, acts in that team, and one that doesn't exist answers `404`. A customer or supplier named by its Recommand ID works the same way; one named by your own ID doesn't name a team. Any other request has to name its team in the `Recommand-Team` header, with one of the IDs from `teams`; without it, it answers `400` with `code` set to `team_required`. The [API reference](/reference) lists the header on the operations that need it.
-- **A team outside the grant:** a `Recommand-Team` header naming a team your app wasn't granted answers `404`, as if the team didn't exist. A header naming another team than the path answers `400` with `code` set to `team_mismatch`.
-- **Current access:** a request only succeeds while the user is still a member of the team and still holds the permission. When a user leaves a team, their grants lose it for good.
+The token response gives you a space-separated `scope` string for each team.
+Verify Authentication returns the current permissions as an array in
+`teams[].permissions`. For example, your app might still have permission to
+read invoices in both teams but send them only in one.
+
+To [read the inbox](/reference/documents/get-inbox), choose a team with
+`exchange.documents.read` and pass its `id` in `Recommand-Team`.
+
+```bash
+curl -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Recommand-Team: $TEAM_ID" https://app.recommand.eu/api/v1/inbox
+```
+
+- **One team.** You can leave out `Recommand-Team`.
+- **Several teams.** A company, document, webhook or label ID in the path identifies its team. A Recommand customer or supplier ID does too. If the operation needs a team and the path doesn't identify one, include `Recommand-Team`. This also applies when looking up a customer or supplier by your own ID. Omitting the header in these cases returns HTTP 400 with `team_required`.
+- **Wrong team.** A team outside the grant returns HTTP 404. If the header and the path identify different teams, the API returns HTTP 400 with `team_mismatch`.
+- **Current access.** The user must still hold the permission in the team. If they leave the team, they must grant access again after rejoining.
 
 Every request accepts the header, and responses vary by it (`Vary: Recommand-Team`). An API key acts in its own team, and may only name that one; any other answers `404`.
 
