@@ -58,31 +58,36 @@ A refusal, partial approval or dispute carries a coded reason (`DOUBLON`,
 knows what to fix. The full status and reason lists are on the [send document
 endpoint](/reference/sending/send-document).
 
+Incoming status messages appear alongside your documents. You also receive
+them through your webhooks and notifications, including statuses `202` and
+`203` from the buyer's access point.
+
 ## Report collection on the invoices you sent
 
-The seller sends status `212` for each payment received. Include at least one
-entry in `collectedAmounts` and split the payment by VAT rate. Each entry
-needs an `amount` with at most two decimal places, its `currency`, the applicable
-`vatPercent` and the actual `collectionDate` in `YYYY-MM-DD` format.
-Use a negative amount for a refund.
+When a buyer pays you, send a status `212` message for that payment. For
+an instalment, report only the amount you received.
+
+Split the payment by VAT rate. For example, if you receive EUR 175 on
+10 December, with EUR 120 at 20% VAT and EUR 55 at 10% VAT, include these
+fields in the status document.
 
 ```json
 {
+  "statusCode": "212",
   "collectedAmounts": [
-    { "amount": "120.00", "currency": "EUR", "vatPercent": "20", "collectionDate": "2026-12-10" }
+    { "amount": "120.00", "currency": "EUR", "vatPercent": "20", "collectionDate": "2026-12-10" },
+    { "amount": "55.00", "currency": "EUR", "vatPercent": "10", "collectionDate": "2026-12-10" }
   ]
 }
 ```
 
-For instalments, report only the amount received in that payment. Each CDAR
-has its own `id`, generated for you when you leave it off. The `statusDate`
-records when the status was set and `issueDate` when the message was created.
-Older incoming messages may omit the collection date.
+Include at least one entry. Use up to two decimal places for `amount` and
+a negative amount for a refund. Each `collectionDate` is the day you received
+or refunded the money (`YYYY-MM-DD`), even if you report it later.
 
-Incoming CDAR messages are parsed, stored and shown next to your other documents,
-and delivered through your existing webhooks and notifications, so this is also
-how you learn what your customers did with the invoices you sent them, including
-the `202` and `203` their access point sent when they received yours.
+`statusDate` records when you set the status and `issueDate` when you created
+the message. Give each message a new `id` or leave it out for Recommand to
+generate one. Older messages you receive may omit `collectionDate`.
 
 ## What counts towards your document quota
 

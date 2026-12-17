@@ -541,14 +541,6 @@ The `document` is the XML as a string. Set `doctypeId` yourself when it cannot b
 detected from the XML. Everything else about the call, including email fallback
 and the response fields, works the same way.
 
-For generic EN 16931 CII, the Peppol document type ends in `::D16B` and the
-process is `urn:fdc:peppol.eu:poacc:en16931:any`. If you previously specified
-a generic `::D22B` identifier, check that your XML validates against D16B and
-that the buyer has registered the D16B document type and process before sending.
-The French CII CIUS and Extended profiles keep their own D22B identifiers.
-When sending French CII with a plain EN 16931 guideline, specify the matching
-French document type and process explicitly.
-
 You are responsible for the contents in this mode: Recommand transports the
 document rather than building it, so a document that fails Peppol validation is
 your document to fix. See [can I send an XML document directly via the
