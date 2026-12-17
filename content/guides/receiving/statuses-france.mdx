@@ -10,20 +10,23 @@ arrives (`202`) and when it becomes available to you (`203`).
 
 Send the CDAR from the buyer's company with `exchange.documents.send`.
 Use the seller's electronic address as `recipient`, including any routing
-suffix. Recommand uses that address for the recipient in the CDAR.
+suffix. In this example, `sellerAddress` is the full Peppol address, and
+`buyerSiren` and `sellerSiren` are the nine-digit SIRENs from the invoice.
+Use a new `cdarId` for each message and save it with the invoice.
 
 ```javascript
 await fetch(`https://app.recommand.eu/api/v1/${companyId}/send`, {
   method: "POST",
   headers: { Authorization: auth, "Content-Type": "application/json" },
   body: JSON.stringify({
-    recipient: "0225:552100554",
+    recipient: sellerAddress,
     documentType: "frenchInvoicingCdar",
     document: {
+      id: cdarId,
       businessProcess: "REGULATED",
       senderRole: "BY",
       issuerRole: "BY",
-      issuerLegalId: "133512194",
+      issuerLegalId: buyerSiren,
       issuerLegalIdScheme: "0002",
       recipientRole: "SE",
       statusCode: "205",
@@ -31,7 +34,7 @@ await fetch(`https://app.recommand.eu/api/v1/${companyId}/send`, {
       invoiceId: "INV-2026-001",
       invoiceTypeCode: "380",
       invoiceIssueDate: "2026-08-17",
-      sellerLegalId: "552100554",
+      sellerLegalId: sellerSiren,
       sellerLegalIdScheme: "0002",
     },
   }),
@@ -78,7 +81,9 @@ can receive these codes but cannot send them through the API.
 
 A buyer's refusal (`210`) answers the invoice. A platform rejection (`601`)
 answers a CDAR. For `601`, `invoiceTypeCode` is `"305"` and `invoiceId`
-identifies the rejected CDAR. Match it to the `id` of the message you sent.
+identifies the rejected CDAR. Match it to the `document.id` you sent
+(`cdarId` in the example). The `id` in the send response identifies the
+document in Recommand. If you omit `document.id`, Recommand generates it.
 
 ### Choose a processing status
 
