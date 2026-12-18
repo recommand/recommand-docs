@@ -21,11 +21,15 @@ documents will pass validation later, so it is worth getting exactly right.
   "postalCode": "75002",
   "city": "Paris",
   "country": "FR",
-  "enterpriseNumber": "133512194",
+  "enterpriseNumber": "999999907",
   "enterpriseNumberScheme": "0002",
-  "vatNumber": "FR23133512194"
+  "vatNumber": "FR29999999907"
 }
 ```
+
+The SIREN in this example passes every check but belongs to no company, so you
+can use it in a Playground. For a real company, register the SIREN it is
+registered under.
 
 <Callout type="warn" title="Use the SIREN with scheme 0002">
   French regulated invoices must carry the seller's nine-digit SIREN as
@@ -38,11 +42,11 @@ documents will pass validation later, so it is worth getting exactly right.
 
 One Peppol identifier is registered for the company:
 
-- `0225:133512194` is the French electronic address
+- `0225:999999907` is the French electronic address
 
 The company's Peppol address is therefore **`0225:` followed by the SIREN**.
 French addresses may also carry a routing suffix, as in
-`0225:987654321_STATUTS`; treat the whole string after the scheme as the
+`0225:999999907_STATUTS`; treat the whole string after the scheme as the
 identifier when a recipient gives you one.
 
 Both SIREN (9 digits) and SIRET (14 digits) are checked with the Luhn algorithm
