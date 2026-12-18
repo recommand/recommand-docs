@@ -1,6 +1,6 @@
 ---
-title: Parsing invoices and credit notes
-description: Read an XML invoice or a PDF with embedded invoice XML and check the validation result.
+title: Parsing documents
+description: Read an XML invoice, a PDF with embedded invoice XML, a Peppol response or a French lifecycle status and check the validation result.
 endpoints:
   - documents/parse
 ---
@@ -9,6 +9,9 @@ If a supplier emails you an invoice, use [Parse Document](/reference/documents/p
 to read the invoice number, amounts and line items as JSON. You can upload
 an XML file or a PDF with embedded invoice XML, such as ZUGFeRD or Factur-X.
 For a scan or a plain PDF, ask the supplier for the XML.
+
+You can also read a Peppol Invoice Response or Message Level Response, and a
+French lifecycle status (CDAR), when one reaches you outside your Recommand inbox.
 
 Keep the original file. Recommand doesn't store the upload or the parsed
 document, add it to your inbox or trigger a webhook.
@@ -58,9 +61,16 @@ fields, among others.
 | `not_supported` | No ruleset was available. Treat the document as unchecked. |
 | `error` | Validation could not finish. Retry with the original file. |
 
-Read `document.invoiceNumber` for an invoice or `document.creditNoteNumber`
-for a credit note. Use `documentType` to distinguish these, including
-self-billing invoices and credit notes.
+Use `documentType` to choose how to read `document`. It has the same fields
+as a document of that type in your inbox:
+
+| `documentType` | Read for example |
+| --- | --- |
+| `invoice`, `selfBillingInvoice` | `document.invoiceNumber` |
+| `creditNote`, `selfBillingCreditNote` | `document.creditNoteNumber` |
+| `invoiceResponse` | `document.status` and `document.documentReference.id` |
+| `messageLevelResponse` | `document.responseCode` and `document.envelopeId` |
+| `frenchInvoicingCdar` | `document.statusCode` and `document.invoiceId` |
 
 For PDFs, validation covers the embedded XML. Check the visible amounts
 separately if you need to confirm they match. The API doesn't check PDF/A
@@ -69,20 +79,28 @@ conformance.
 ## Supported profiles
 
 The response identifies the file format in `format` and the standard in
-`documentProfile`. Each row supports invoices and credit notes.
+`documentProfile`.
 
-| File or standard | `format` | `documentProfile` |
-| --- | --- | --- |
-| Peppol BIS Billing 3.0 UBL | `ubl` | `peppol-bis-billing-3-ubl` |
-| Peppol BIS Self-Billing 3.0 | `ubl` | `peppol-bis-self-billing-3` |
-| SI-UBL 2.0 (NLCIUS) | `ubl` | `nl-si-ubl-2` |
-| XRechnung 3.0 UBL | `ubl` | `de-xrechnung-3-ubl` |
-| XRechnung 3.0 CII | `cii` | `de-xrechnung-3-cii` |
-| EN 16931 CII | `cii` | `en16931-cii` |
-| ZUGFeRD or Factur-X EN 16931 | `pdf` | `factur-x-en16931` |
-| PDF with one generic EN 16931 CII file and no confirmed hybrid profile | `pdf` | `null` |
+| File or standard | `documentType` | `format` | `documentProfile` |
+| --- | --- | --- | --- |
+| Peppol BIS Billing 3.0 UBL | invoice, credit note | `ubl` | `peppol-bis-billing-3-ubl` |
+| Peppol BIS Self-Billing 3.0 | self-billing invoice, self-billing credit note | `ubl` | `peppol-bis-self-billing-3` |
+| SI-UBL 2.0 (NLCIUS) | invoice, credit note | `ubl` | `nl-si-ubl-2` |
+| XRechnung 3.0 UBL | invoice, credit note | `ubl` | `de-xrechnung-3-ubl` |
+| XRechnung 3.0 CII | invoice, credit note | `cii` | `de-xrechnung-3-cii` |
+| EN 16931 CII | invoice, credit note | `cii` | `en16931-cii` |
+| France EXTENDED-CTC-FR UBL | invoice, credit note | `ubl` | `fr-extended-ubl` |
+| France EXTENDED-CTC-FR CII | invoice, credit note | `cii` | `fr-extended-cii` |
+| ZUGFeRD or Factur-X EN 16931 | invoice, credit note | `pdf` | `factur-x-en16931` |
+| PDF with one generic EN 16931 CII file and no confirmed hybrid profile | invoice, credit note | `pdf` | `null` |
+| Peppol Invoice Response 3 | `invoiceResponse` | `ubl` | `peppol-bis-invoice-response-3` |
+| Peppol Message Level Response 3 | `messageLevelResponse` | `ubl` | `peppol-bis-message-level-response-3` |
+| French lifecycle status (CDAR) | `frenchInvoicingCdar` | `cdar` | `fr-cdar` |
 
-- **UBL** needs exactly one `cbc:CustomizationID`.
+- **UBL** needs exactly one `cbc:CustomizationID`. An Invoice Response and a
+  Message Level Response have the same `ApplicationResponse` root, so the
+  `CustomizationID` decides which one you get. Without one, or with an
+  unknown value, the API returns `unsupported_format`.
 - **CII** supports type codes `380` (invoice) and `381` (credit note).
   Other codes, including `384` for corrected invoices, return `unsupported_format`.
   XRechnung extensions also return `unsupported_format`.
@@ -96,6 +114,17 @@ and generic EN 16931 rules to other supported CII PDFs. ZUGFeRD 1.0 and
 PDFs declaring MINIMUM, BASIC WL, BASIC, EXTENDED or XRECHNUNG return
 `unsupported_format`.
 
+### French documents
+
+French files are read like the other rows in the table, with two differences:
+
+- A parsed French invoice or credit note has no `countrySpecific.businessProcess`.
+  Whether it is regulated depends on the Peppol process it travelled over, and a
+  file doesn't record that. A French CIUS file declares only
+  `urn:cen.eu:en16931:2017`, so it reads as generic EN 16931.
+- Parsing a CDAR doesn't record the status on the invoice it refers to. The
+  accepted CDAR forms are listed in the [Parse Document reference](/reference/documents/parse).
+
 ## Handle failures
 
 A PDF without billing XML returns HTTP 422.
@@ -105,6 +134,16 @@ A PDF without billing XML returns HTTP 422.
   "success": false,
   "code": "missing_xml",
   "errors": { "root": ["The PDF contains no embedded billing XML."] }
+}
+```
+
+An `ApplicationResponse` without a `CustomizationID` also returns HTTP 422.
+
+```json
+{
+  "success": false,
+  "code": "unsupported_format",
+  "errors": { "root": ["The document type or profile is not supported."] }
 }
 ```
 
@@ -119,7 +158,7 @@ Use the error code to decide whether to correct the request or ask the supplier 
 | 422 | `ambiguous_xml` | Supply one billing document per request. |
 | 422 | `malformed_xml` | Check XML syntax, encoding and the absence of a DTD. |
 | 422 | `unsupported_format` | Check the syntax, profile and document type against the [supported profiles](#supported-profiles). |
-| 422 | `unmappable_document` | Check the business values against the v1 invoice or credit note schema. |
+| 422 | `unmappable_document` | Check the business values against the v1 schema for that document type. |
 
 ## File limits
 
