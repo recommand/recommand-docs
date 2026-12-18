@@ -1,0 +1,208 @@
+---
+title: Document profiles
+description: Choose the exact e-invoicing format for generating, sending, emailing, checking and parsing documents, and see which combinations Recommand supports.
+endpoints:
+  - sending/generate
+  - sending/send-document
+  - recipients/verify-document-support
+  - documents/parse
+---
+
+A document profile names one e-invoicing standard in one file format, such as
+XRechnung in UBL or a ZUGFeRD / Factur-X PDF. One profile covers both the
+invoice and the credit note of that standard, so you store one preference per
+buyer. Recommand works out the Peppol identifiers for each document type.
+
+Most requests need no profile. Send to a Peppol recipient without one and
+Recommand picks a format the recipient accepts. Name a profile when a buyer
+asks for a specific format, or to download or email a structured file.
+
+```json
+{
+  "recipient": "0204:991-12345-67",
+  "documentType": "creditNote",
+  "documentProfile": "de-xrechnung-3-ubl",
+  "document": { "creditNoteNumber": "CN-2026-001" }
+}
+```
+
+## Where you use a profile
+
+| Field | Endpoint | What it chooses |
+| --- | --- | --- |
+| `documentProfile` | [Generate Document](/reference/sending/generate) | The file you get back |
+| `documentProfile` | [Send Document](/reference/sending/send-document) | The format sent over Peppol |
+| `email.documentProfile` | [Send Document](/reference/sending/send-document) | The email attachment, for a copy, a fallback or email-only delivery |
+| `documentProfile` | [Verify Document Support](/reference/recipients/verify-document-support) | The format to check the recipient for |
+| `documentProfile` in the response | [Parse Document](/reference/documents/parse) | The format Recommand recognised in the upload |
+
+The Peppol and email choices are independent. For example, send XRechnung over
+Peppol and email a ZUGFeRD PDF as the fallback. See
+[choosing the attachment format](/docs/email-delivery-and-notifications#choose-the-attachment-format).
+
+## Supported profiles
+
+**Peppol** covers sending, receiving and checking support with
+Verify Document Support. **Email** covers a copy, a fallback and email-only
+delivery. The Console shows the name in the second column. Search it for
+"ZUGFeRD" or "Factur-X" to find the hybrid PDF.
+
+| `documentProfile` | Console name | `format` | Document types | Generate | Peppol | Email | Parse |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `peppol-bis-billing-3-ubl` | Peppol BIS Billing 3.0 UBL | `ubl` | `invoice`, `creditNote` | Yes | Yes | Yes | Yes |
+| `peppol-bis-self-billing-3` | Peppol BIS Self-Billing 3.0 | `ubl` | `selfBillingInvoice`, `selfBillingCreditNote` | Yes | Yes | Yes | Yes |
+| `peppol-bis-invoice-response-3` | Peppol BIS Invoice Response 3 | `ubl` | `invoiceResponse` | Yes | Yes | No | Yes |
+| `peppol-bis-message-level-response-3` | Peppol BIS Message Level Response 3 | `ubl` | `messageLevelResponse` | Yes | Yes | No | Yes |
+| `de-xrechnung-3-ubl` | XRechnung 3.0 UBL | `ubl` | `invoice`, `creditNote` | Yes | Yes | Yes | Yes |
+| `de-xrechnung-3-cii` | XRechnung 3.0 CII | `cii` | `invoice`, `creditNote` | Yes | Yes | Yes | Yes |
+| `nl-si-ubl-2` | SI-UBL 2.0 (NLCIUS) | `ubl` | `invoice`, `creditNote` | Yes | Yes | Yes | Yes |
+| `en16931-cii` | EN 16931 CII | `cii` | `invoice`, `creditNote` | Yes | No | Yes | Yes |
+| `en16931-ubl` | EN 16931 UBL | `ubl` | `invoice`, `creditNote` | No | No | No | Yes |
+| `factur-x-en16931` | ZUGFeRD / Factur-X EN 16931 | `pdf` | `invoice`, `creditNote` | Yes | No | Yes | Yes |
+| `fr-cius-ubl` | France CIUS UBL | `ubl` | `invoice`, `creditNote` | France | France | No | As `en16931-ubl` |
+| `fr-cius-cii` | France CIUS CII | `cii` | `invoice`, `creditNote` | France | France | No | As `en16931-cii` |
+| `fr-extended-ubl` | France EXTENDED-CTC-FR UBL | `ubl` | `invoice`, `creditNote` | France | France | No | Yes |
+| `fr-extended-cii` | France EXTENDED-CTC-FR CII | `cii` | `invoice`, `creditNote` | France | France | No | Yes |
+| `fr-factur-x-en16931` | France Factur-X EN 16931 | `pdf` | `invoice`, `creditNote` | France | France | No | As `factur-x-en16931` |
+| `fr-cdar` | France CDAR | `cdar` | `frenchInvoicingCdar` | France | France | No | Yes |
+
+- **France** means the profile is available to French companies that exchange
+  documents through the French-accredited access point, and to French companies
+  in a [playground](/docs/playground). It applies the French rules for the process
+  and the required French fields. See [document formats for France](/getting-started/france/platform/sending#pick-the-french-document-format-and-process).
+- **No** under Email means you can't choose that profile in `email.documentProfile`.
+  A copy or fallback without `email.documentProfile` or `email.format` still
+  attaches the XML that was prepared for Peppol.
+- **As** under Parse names the profile you get back. A French CIUS file
+  declares the same identifier as generic EN 16931, and a file doesn't record
+  the French process it travelled over, so parse can't tell them apart.
+- The EN 16931 profiles and `factur-x-en16931` have no Peppol route. Over
+  Peppol, send Peppol BIS Billing or a national profile instead.
+
+A profile in this table doesn't mean a particular recipient accepts it.
+Check that with [Verify Document Support](/docs/verifying-recipients#check-a-document-profile)
+before you rely on a named Peppol profile.
+
+### Versions
+
+Each profile covers one release line of its standard: Peppol BIS 3.0, XRechnung 3.0,
+SI-UBL 2.0 and EN 16931 at the EN 16931 conformance level for ZUGFeRD / Factur-X.
+A compatible update keeps the profile ID. An incompatible change gets a new ID,
+and an existing ID never changes its meaning.
+
+## Rules for combining fields
+
+| Request | Result |
+| --- | --- |
+| No profile and no `doctypeId` | Recommand looks up the recipient and picks a format it accepts. |
+| `documentProfile` and `doctypeId` for the same output | HTTP 400. Use one of the two. |
+| `documentProfile` and `format` for the same output | HTTP 400. `format: "pdf"` asks for a printable PDF without invoice XML. |
+| `processId` that the profile doesn't allow | HTTP 400 on `processId`. |
+| `processId` with `factur-x-en16931`, `en16931-cii` or a printable PDF | HTTP 400. These outputs have no Peppol process. |
+| A profile the document type or channel doesn't support | HTTP 400 on the field, before anything is sent. |
+| `documentProfile` on send with `recipient: null` | HTTP 400. Put the profile under `email` and supply `email.to`. |
+| `format` on send | HTTP 400. Only Generate Document accepts a top-level `format`. |
+
+**A named profile is never swapped for another.** If the recipient doesn't
+accept it, Verify Document Support returns `isValid: false` and a send records
+the Peppol failure. An [email fallback](/docs/email-delivery-and-notifications#when-fallback-runs)
+then runs if you configured one.
+
+**Some profiles allow more than one process.** The French profiles can travel
+over the regulated or the non-regulated French process. Without `processId`,
+Generate Document and Send Document both use the process the recipient has
+registered, so a generated file matches the one you would send. With
+`processId`, both use that process and skip the lookup.
+
+**Existing requests keep working.** You can keep sending `doctypeId` and
+`processId` instead of a profile. A request with both identifiers skips the
+recipient lookup, as before.
+
+## Examples
+
+### Generate a file
+
+Ask for JSON, or for the file itself with `Accept`. A PDF profile returns the
+PDF and its embedded XML.
+
+```bash
+curl -sS -u "$API_KEY_ID:$API_KEY_SECRET" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/pdf" \
+  -o invoice.pdf \
+  -d '{
+    "documentType": "invoice",
+    "documentProfile": "factur-x-en16931",
+    "document": '"$(cat invoice.json)"'
+  }' \
+  "https://app.recommand.eu/api/v1/$COMPANY_ID/generate"
+```
+
+`Accept: application/xml` returns the XML of an XML profile. A request for XML
+from a PDF profile returns HTTP 406. Without `Accept`, the response is JSON:
+
+```json
+{
+  "success": true,
+  "documentType": "invoice",
+  "format": "pdf",
+  "documentProfile": "factur-x-en16931",
+  "file": {
+    "filename": "INV-2026-001.pdf",
+    "mimeType": "application/pdf",
+    "content": "JVBERi0xLj..."
+  },
+  "xml": "<CrossIndustryInvoice>...</CrossIndustryInvoice>"
+}
+```
+
+For `fr-factur-x-en16931`, the JSON also includes `doctypeId` and `processId`,
+because the French process is written into the document. If Recommand replaced
+your PDF layout, it says so in `warnings`, or in the `X-Recommand-Warning`
+header for a binary response. [Generate a file without sending](/docs/sending-invoices#generate-a-file-without-sending)
+covers the other options.
+
+### Send over Peppol with an email fallback
+
+```json
+{
+  "recipient": "0204:991-12345-67",
+  "documentType": "invoice",
+  "documentProfile": "de-xrechnung-3-ubl",
+  "document": { "invoiceNumber": "INV-2026-001" },
+  "email": {
+    "to": ["rechnung@kunde.example"],
+    "when": "on_peppol_failure",
+    "documentProfile": "factur-x-en16931"
+  }
+}
+```
+
+For email only, set `recipient` to `null` and keep the profile under `email`.
+See [structured documents by email](/docs/email-delivery-and-notifications#structured-documents-by-email).
+
+### Check a recipient
+
+```json
+{
+  "peppolAddress": "0204:991-12345-67",
+  "documentType": "creditNote",
+  "documentProfile": "de-xrechnung-3-ubl"
+}
+```
+
+The response is `{ "success": true, "isValid": true }` when the recipient
+accepts XRechnung UBL credit notes. Add `processId` to check one process only.
+
+### Parse a file
+
+Parse returns the profile it recognised. The same invoice as a ZUGFeRD PDF and
+as standalone CII gives the same `document`, with a different `format` and
+`documentProfile`:
+
+| Upload | `format` | `documentProfile` |
+| --- | --- | --- |
+| ZUGFeRD or Factur-X PDF | `pdf` | `factur-x-en16931` |
+| The XML inside that PDF | `cii` | `en16931-cii` |
+
+`validation` covers the XML only, in both cases. See [parsing documents](/docs/parsing-documents).
