@@ -195,6 +195,24 @@ inside the e-invoicing perimeter, who are published under
 so `"invoice"`, `"creditNote"`, `"selfBillingInvoice"` and
 `"selfBillingCreditNote"` all work.
 
+### Check a Document Profile
+
+If you send with `documentProfile`, check the same profile. Pass the short
+document type and the profile, and add `processId` to narrow it to one process:
+
+```javascript
+body: JSON.stringify({
+  peppolAddress: "0204:991-12345-67",
+  documentType: "creditNote",
+  documentProfile: "de-xrechnung-3-ubl",
+});
+```
+
+Recommand checks the exact Peppol identifiers a send with that profile would
+use. A profile without a Peppol route, such as `factur-x-en16931`, returns
+HTTP 400. Leave out `documentProfile` to keep checking a full document type ID.
+[Document profiles](/docs/document-profiles) lists the profiles you can check.
+
 ## Searching the Peppol Directory
 
 To find recipients in the Peppol directory using the [search Peppol Directory endpoint](/reference/recipients/search-directory):

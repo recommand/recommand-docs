@@ -23,7 +23,9 @@ or Factur-X if the buyer wants a readable PDF with embedded XML.
 
 Use the same profile for invoices and credit notes. Set `documentType` to
 `"invoice"` or `"creditNote"`. If you already specify `doctypeId`, leave
-out `documentProfile`.
+out `documentProfile`. To preview the file before sending, call
+[Generate Document](/reference/sending/generate) with the same profile.
+For Factur-X it returns the PDF that would be sent.
 
 ### The process
 

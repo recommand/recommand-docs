@@ -208,11 +208,16 @@ const pdf = await response.arrayBuffer();
 | Peppol BIS Billing XML | `documentProfile: "peppol-bis-billing-3-ubl"` |
 | XRechnung XML in CII syntax | `documentProfile: "de-xrechnung-3-cii"` |
 | [ZUGFeRD or Factur-X PDF with embedded XML](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf) | `documentProfile: "factur-x-en16931"` |
+| French Factur-X PDF, as sent over the French process | `documentProfile: "fr-factur-x-en16931"` |
 | Printable PDF without invoice XML | `format: "pdf"` |
 
-A named profile skips recipient lookup. For XML, supply the electronic address
-the profile requires. Both PDF options work without a recipient.
-Leave out `doctypeId` when you choose a profile. For PDFs, also leave out `processId`.
+A named profile skips recipient lookup, unless it allows more than one process
+and you leave out `processId`. The French profiles do: Recommand then uses the
+process the recipient has registered, as a send would. For XML, supply the
+electronic address the profile requires. The printable PDF and
+`factur-x-en16931` work without a recipient. Leave out `doctypeId` when you
+choose a profile. For those two PDFs, also leave out `processId`.
+[Document profiles](/docs/document-profiles) lists every profile and what it supports.
 
 **Choose how to receive it with `Accept`.** Use `application/xml` for XML or
 `application/pdf` for either kind of PDF. A request for XML when generating a
@@ -220,8 +225,9 @@ PDF returns HTTP 406. For a ZUGFeRD download, check `X-Recommand-Warning` to
 see if Recommand replaced your PDF layout.
 
 By default, you get JSON. Read `xml` for the invoice XML or decode
-`file.content` from base64 for a PDF. A ZUGFeRD response includes both,
-plus any layout warnings in `warnings`.
+`file.content` from base64 for a PDF. A Factur-X or ZUGFeRD response includes
+both, plus any layout warnings in `warnings`. For `fr-factur-x-en16931` it also
+includes `doctypeId` and `processId`.
 
 ### Choose a profile for delivery
 
@@ -235,7 +241,9 @@ To [check support](/reference/recipients/verify-document-support) first, pass
 the buyer's `peppolAddress`, the same `documentType` and `documentProfile`,
 and `processId` if you require a particular process.
 
-You can keep using `doctypeId` in place of `documentProfile`.
+You can keep using `doctypeId` in place of `documentProfile`. See
+[document profiles](/docs/document-profiles) for the supported profiles and how
+they combine with `doctypeId`, `processId` and `format`.
 Choose [email attachments](/docs/email-delivery-and-notifications#choose-the-attachment-format)
 separately under `email`. Only `/generate` accepts a top-level `format`.
 

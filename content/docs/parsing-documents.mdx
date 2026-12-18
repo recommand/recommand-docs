@@ -79,7 +79,8 @@ conformance.
 ## Supported profiles
 
 The response identifies the file format in `format` and the standard in
-`documentProfile`.
+`documentProfile`. [Document profiles](/docs/document-profiles) shows what
+else each profile supports.
 
 | File or standard | `documentType` | `format` | `documentProfile` |
 | --- | --- | --- | --- |
@@ -89,6 +90,7 @@ The response identifies the file format in `format` and the standard in
 | XRechnung 3.0 UBL | invoice, credit note | `ubl` | `de-xrechnung-3-ubl` |
 | XRechnung 3.0 CII | invoice, credit note | `cii` | `de-xrechnung-3-cii` |
 | EN 16931 CII | invoice, credit note | `cii` | `en16931-cii` |
+| EN 16931 UBL | invoice, credit note | `ubl` | `en16931-ubl` |
 | France EXTENDED-CTC-FR UBL | invoice, credit note | `ubl` | `fr-extended-ubl` |
 | France EXTENDED-CTC-FR CII | invoice, credit note | `cii` | `fr-extended-cii` |
 | ZUGFeRD or Factur-X EN 16931 | invoice, credit note | `pdf` | `factur-x-en16931` |
@@ -100,7 +102,8 @@ The response identifies the file format in `format` and the standard in
 - **UBL** needs exactly one `cbc:CustomizationID`. An Invoice Response and a
   Message Level Response have the same `ApplicationResponse` root, so the
   `CustomizationID` decides which one you get. Without one, or with an
-  unknown value, the API returns `unsupported_format`.
+  unknown value, the API returns `unsupported_format`. A `CustomizationID` of
+  exactly `urn:cen.eu:en16931:2017` reads as `en16931-ubl`.
 - **CII** supports type codes `380` (invoice) and `381` (credit note).
   Other codes, including `384` for corrected invoices, return `unsupported_format`.
   XRechnung extensions also return `unsupported_format`.
@@ -121,7 +124,8 @@ French files are read like the other rows in the table, with two differences:
 - A parsed French invoice or credit note has no `countrySpecific.businessProcess`.
   Whether it is regulated depends on the Peppol process it travelled over, and a
   file doesn't record that. A French CIUS file declares only
-  `urn:cen.eu:en16931:2017`, so it reads as generic EN 16931.
+  `urn:cen.eu:en16931:2017`, so it reads as generic EN 16931: `en16931-ubl`
+  or `en16931-cii`. A French Factur-X PDF reads as `factur-x-en16931`.
 - Parsing a CDAR doesn't record the status on the invoice it refers to. The
   accepted CDAR forms are listed in the [Parse Document reference](/reference/documents/parse).
 
