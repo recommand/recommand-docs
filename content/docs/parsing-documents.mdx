@@ -116,45 +116,14 @@ PDFs declaring MINIMUM, BASIC WL, BASIC, EXTENDED or XRECHNUNG return
 
 ### French documents
 
-A French EXTENDED-CTC-FR invoice or credit note names that specification in
-its `CustomizationID` (UBL) or guideline (CII). Recommand returns the billing
-mode and the payment notes in `document.countrySpecific` and applies the French
-Extended XML rules. A file declaring only `urn:cen.eu:en16931:2017` reads as
-generic EN 16931: the API never treats it as French CIUS. A Factur-X PDF with
-French Extended XML returns `unsupported_format`.
+French files are read like the other rows in the table, with two differences:
 
-The response has no `countrySpecific.businessProcess`. Whether a French
-document is regulated depends on the Peppol process it travelled over, and a
-file doesn't record that. A document in your inbox does have it.
-
-A CDAR must be the root of the file and declare the guideline
-`urn.cpro.gouv.fr:1p0:CDV:invoice` for an invoice status, or
-`urn.cpro.gouv.fr:1p0:CDV:messageCDV` for a platform's status on a lifecycle
-message. Other acknowledgements, including those addressed to the public
-invoicing portal, return `unsupported_format`. `businessProcess` is only
-returned when the file states it. Parsing doesn't record the status on the
-invoice it refers to. For example, a buyer disputing an invoice returns these
-fields, among others.
-
-```json
-{
-  "success": true,
-  "format": "cdar",
-  "documentProfile": "fr-cdar",
-  "documentType": "frenchInvoicingCdar",
-  "document": {
-    "id": "CDV-2026-0007",
-    "businessProcess": "REGULATED",
-    "phase": "23",
-    "statusCode": "207",
-    "invoiceId": "F2026-042",
-    "invoiceIssueDate": "2026-03-15",
-    "reasonCode": "TX_TVA_ERR",
-    "reason": "Taux de TVA erroné"
-  },
-  "validation": { "result": "valid", "errors": [] }
-}
-```
+- A parsed French invoice or credit note has no `countrySpecific.businessProcess`.
+  Whether it is regulated depends on the Peppol process it travelled over, and a
+  file doesn't record that. A French CIUS file declares only
+  `urn:cen.eu:en16931:2017`, so it reads as generic EN 16931.
+- Parsing a CDAR doesn't record the status on the invoice it refers to. The
+  accepted CDAR forms are listed in the [Parse Document reference](/reference/documents/parse).
 
 ## Handle failures
 
