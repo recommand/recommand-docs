@@ -57,6 +57,8 @@ If you receive a `403 Forbidden` response with `code` set to `insufficient_permi
 
 Your credentials are valid, but the API key doesn't have the permission the operation needs. Give the key the permission named in the message in the API Keys section of the web app. A key can only hold permissions its creator has, so a team member who manages the team may need to grant it to you first. See [API Key Permissions](/docs/authentication#api-key-permissions).
 
+A `403` with `code` set to `outside_resource_scope` means the key holds the permission, but only for [selected companies](/docs/authentication#limit-a-key-to-selected-companies), and the request needs more than those. Name one of the key's companies in the request, or add the company to the key. Such a key gets a `404` for a company, document or webhook outside its selection.
+
 A `403` without `code` means the team can't use the operation, for example because its subscription doesn't include it. Changing the key doesn't help; check the team's billing in the web app.
 
 ### Testing Authentication

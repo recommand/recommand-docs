@@ -29,7 +29,14 @@ A key for an invoice importer might return the following response.
     {
       "id": "team_01JHKN4YMAJ4TGZ3ZJ6QH9W7M0",
       "name": "North Quay Logistics",
-      "permissions": ["exchange.documents.mark_as_read", "exchange.documents.read"]
+      "permissions": ["exchange.documents.mark_as_read", "exchange.documents.read"],
+      "resourceScopes": [
+        {
+          "resourceType": "exchange.company",
+          "access": "selected",
+          "resourceIds": ["c_01JHKN6T3QW8RZ5B2M9XVD4KPE"]
+        }
+      ]
     }
   ]
 }
@@ -39,6 +46,14 @@ An API key lists its own team. An OAuth token lists each team the user
 granted your app. Check the `permissions` array for the team you're working
 with. It includes only permissions the user still holds. A signed-in
 browser session omits `teams`.
+
+`resourceScopes` says which of the team's companies the credential reaches
+with those permissions. The entry with `resourceType` set to
+`exchange.company` has `access` set to `all` for every company in the team,
+or to `selected` with the company IDs in `resourceIds`. The key above reads
+documents of one company only. The array is empty when none of the
+permissions is about companies, as for a key that only manages labels.
+See [Access to selected companies](#access-to-selected-companies).
 
 ## Choose permissions
 
@@ -143,9 +158,35 @@ can grant themselves any team permission.
 | Read billing | `admin.billing.read` | Opt-in |
 | Manage billing | `admin.billing.write` | Opt-in |
 
+## Access to selected companies
+
+An [API key](/docs/authentication#limit-a-key-to-selected-companies) or a
+[connected app](/docs/oauth#asking-the-user-for-access) can be limited to
+some of the team's companies. The limit applies to the permissions about a
+company and what belongs to one.
+
+| Limited to the selected companies | Always for the whole team |
+| --- | --- |
+| Documents | Customers and suppliers |
+| Companies, identifiers and document types | Labels |
+| Webhooks and notification email addresses | Rules and integrations |
+| E-reporting | Team, API keys and billing |
+
+A limited credential gets HTTP 404 for a company, document or webhook
+outside its selection, as if it didn't exist. A request that isn't about
+one of its companies, such as creating a company or a webhook for all
+companies, gets HTTP 403 with `outside_resource_scope`.
+
+Rules and integrations work with the documents of every company in the
+team. Give their permissions only to a key or app that may work with all
+of them.
+
 ## If a permission is missing
 
 The [API reference](/reference) names the permission for each operation
 that needs one. If an API key receives HTTP 403 with `insufficient_permission`,
-check the key and its owner's access in that team. For OAuth, check the
+check the key and its owner's access in that team. With
+`outside_resource_scope`, the credential holds the permission for
+[selected companies](#access-to-selected-companies) only, and the request
+needs more than those. For OAuth, check the
 [error response](/docs/oauth#troubleshooting) before requesting access again.
