@@ -86,7 +86,7 @@ codex mcp login recommand
 
 ## Signing in
 
-Most assistants connect through OAuth. They send you to Recommand, where you sign in, tick the teams the assistant gets and the permissions it gets there, and return to the assistant. It works like [connecting any other app](/docs/oauth), with a token meant for the MCP server only: it doesn't work on the API, and an API token doesn't work here. The server describes itself as a protected resource at `https://app.recommand.eu/.well-known/oauth-protected-resource/mcp`, which is where assistants find out how to sign in.
+Most assistants connect through OAuth. They send you to Recommand, where you sign in, tick the teams the assistant gets and the permissions it gets there, optionally limit it to selected companies, and return to the assistant. It works like [connecting any other app](/docs/oauth), with a token meant for the MCP server only: it doesn't work on the API, and an API token doesn't work here. The server describes itself as a protected resource at `https://app.recommand.eu/.well-known/oauth-protected-resource/mcp`, which is where assistants find out how to sign in.
 
 `exchange.documents.send` starts unticked when you [connect the assistant](/docs/oauth#asking-the-user-for-access), so it can only send documents when you tick it.
 
@@ -97,7 +97,7 @@ claude mcp add --transport http recommand https://app.recommand.eu/mcp \
   --header "Authorization: Basic <base64 of key_xxx:secret_xxx>"
 ```
 
-The account page in Console lists the assistants you connected, with the teams and permissions each holds, and disconnects any of them straight away.
+The account page in Console lists the assistants you connected, with the teams, permissions and selected companies each holds, and disconnects any of them straight away.
 
 ## Teams
 
@@ -148,4 +148,4 @@ A handle is valid for 15 minutes, and only for the team and company it was prepa
 - Lists come a page at a time, and so do the lines of a long document. A result over 50,000 characters is refused with a hint to ask for less, so one call can't fill the assistant's context. For a tool that changes something, the call still does its work and only the result is left out.
 - Every call checks the team and the permission again, so access you take away ends at once.
 - The server answers the stateless `2026-07-28` version of the protocol and, for assistants that still need it, the `2025` handshake.
-- A refused call comes back as an error the assistant can read, with a `code` such as `team_required`, `insufficient_permission`, `invalid_input`, `not_found` or, for a handle that's too old to send, `expired`.
+- A refused call comes back as an error the assistant can read, with a `code` such as `team_required`, `insufficient_permission`, `outside_resource_scope`, `invalid_input`, `not_found` or, for a handle that's too old to send, `expired`.

@@ -31,14 +31,15 @@ Authorization: Basic <base64(apiKeyId:secret)>
 1. In Console, open **API keys** and choose **Create key**
 2. Name the key and keep **Basic auth** as its **Type**
 3. Optionally tick **Let this key expire** and set **Expires after** in hours or days, up to 100 years. Without an expiry, the key works until you delete it
-4. Under **Permissions**, keep the ones the key needs (see [API key permissions](#api-key-permissions)) and choose **Create key**
-5. Copy the key ID and the secret and store them securely (the secret is only shown once)
+4. Under **Permissions**, keep the ones the key needs (see [API key permissions](#api-key-permissions))
+5. Under **Companies**, keep **All of them**, or [limit the key to selected companies](#limit-a-key-to-selected-companies), and choose **Create key**
+6. Copy the key ID and the secret and store them securely (the secret is only shown once)
 
 To check your key, call [Verify Authentication](/reference/authentication/verify-auth).
 
 <include cwd lang="bash">content/samples/verify-credentials.sh</include>
 
-A valid key returns its team and the [permissions it has in that team](/docs/permissions#check-your-access).
+A valid key returns its team, the [permissions it has in that team](/docs/permissions#check-your-access) and the companies it reaches.
 An invalid or expired key returns HTTP 401. The examples below list companies,
 which also requires `exchange.companies.read`.
 
@@ -219,6 +220,7 @@ Every API key has its own permissions, so a key can do what the tool using it ne
 - **Choosing permissions**: when you create a key in the API Keys section of Console, open **Permissions** and tick the ones the key needs. All of your own permissions are ticked by default. To change them later, open the key: its details list them under **API key permissions**.
 - **Never more than its creator**: a key can only hold permissions its creator has. If the creator loses a permission, or leaves the team, the key loses it too. A permission the creator gets later isn't added to their existing keys; add it to a key when it needs it.
 - **Only in its own team**: a key's permissions apply in the team it was created in.
+- **For every company, or for some**: a key reaches every company in its team unless you [limit it to selected companies](#limit-a-key-to-selected-companies).
 - **One permission per operation**: each operation on a team's data needs one permission, which the [API reference](/reference) names in its `403` response. Lookups that don't touch a team's data, such as checking whether a participant is on the Peppol network, need none.
 
 Use the [team permissions table](/docs/permissions) to match the names in Console
@@ -242,6 +244,17 @@ A request whose key lacks the permission it needs gets a `403`, with `code` set 
   Keys that existed before permissions were introduced got all of their
   creator's permissions, so they keep working as before.
 </Callout>
+
+### Limit a key to selected companies
+
+A team with several companies can give a key access to some of them only, for example one key per client of an accounting firm. On the page where you create a key, or on the key's own page, choose **Only the selected ones** under **Companies** and tick the companies.
+
+The limit applies to the permissions about a company and what belongs to one: companies, identifiers, document types, documents, webhooks, notification email addresses and e-reporting. With those permissions, a limited key works as follows:
+
+- **Lists return its own companies only**: [companies](/reference/companies/get-companies), [documents](/reference/documents/get-documents), the [inbox](/reference/documents/get-inbox) and [webhooks](/reference/webhooks/get-webhooks) leave out everything that belongs to another company.
+- **Anything else doesn't exist**: a company, document or webhook outside the selection gets the same `404` as an ID that doesn't exist.
+- **Some requests need the whole team**: a request that isn't about one of the key's companies gets a `403` with `code` set to `outside_resource_scope`. This includes filtering a list on a company outside the selection, creating a company, and creating a webhook without a `companyId`.
+- **New companies aren't included**: a company added to the team later stays out of reach until you add it to the key. A selected company that is deleted is taken off the key.
 
 ## OAuth2 with JWT assertion
 
@@ -392,6 +405,13 @@ If you receive a 403 response with `code` set to `insufficient_permission`, the 
 
 - Add the permission to the key in the API Keys section of Console
 - If the permission isn't available to you, ask a team member who manages the team to grant it to you first
+
+If `code` is `outside_resource_scope`, the key holds the permission, but only for [selected companies](#limit-a-key-to-selected-companies), and the request needs more than those:
+
+- Name one of the key's companies in the request, for example in `companyId`
+- Add the company to the key in the API Keys section of Console, or choose **All of them** under **Companies**
+
+A `404` for a company, document or webhook that exists can mean the same: the key isn't allowed to reach that company.
 
 ## Next steps
 

@@ -129,6 +129,8 @@ if (webhookResult.success) {
 | `companyId` | Specific company to monitor (`null` for all)      | No       | `"c_123"` or `null`                        |
 | `secret`    | Secret used to sign deliveries with HMAC SHA-256 | No       | `"your_webhook_signing_secret"`            |
 
+An API key [limited to selected companies](/docs/authentication#limit-a-key-to-selected-companies) must set `companyId` to one of its companies. A webhook for all companies needs a key that reaches every company in the team.
+
 ## Verifying Webhook Signatures
 
 When you configure a `secret`, every delivery includes an `X-Signature` header in this format:
