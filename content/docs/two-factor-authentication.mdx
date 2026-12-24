@@ -1,0 +1,42 @@
+---
+title: Passkeys and two-factor authentication
+description: Log in to Console with a passkey, protect your password with a second factor, and require two-factor authentication for everyone in your team.
+---
+
+With two-factor authentication, your password alone is no longer enough to log in to Console. You turn it on by adding a passkey or an authenticator app on your [account page](https://app.recommand.eu/account), and it applies to all your teams.
+
+[API keys and JWT assertions](/docs/authentication) aren't affected: your integrations keep working as they are.
+
+## Add a passkey or an authenticator app
+
+- **Passkey:** log in with your fingerprint, face, device PIN or security key, without your password. Choose **Add passkey**.
+- **Authenticator app:** after your password, enter a code from an app such as 1Password, Google Authenticator or Microsoft Authenticator. Choose **Add app** and scan the QR code.
+
+You can add several of each. Adding the first one gives you 10 recovery codes. Adding the first one or removing any of them signs you out everywhere else. Removing the last one turns two-factor authentication off.
+
+## Save your recovery codes
+
+A recovery code replaces your second factor when you lose your device. Each code works once, and you see them only when they're made, so keep them somewhere safe, such as a password manager. **Make new codes** on your account page replaces all of them.
+
+## Log in without a password
+
+A passkey can replace your password entirely:
+
+- **New account:** you sign up with only your email address. Open the link in the confirmation email, then choose **Use a passkey instead** where it asks for a password. The link in a team invitation offers the same choice.
+- **Existing account:** add a passkey, then choose **Remove** next to your password on your account page.
+
+You can't remove your last passkey while you have no password. Add another passkey or set a password first.
+
+## If you lose your device
+
+1. If you don't know your password or don't have one, set a new one with **Forgot your password?** on the login page.
+2. Log in with your password and one of your recovery codes.
+3. Remove the lost passkey or authenticator app on your account page, and add a new one.
+
+Without a recovery code or another passkey or authenticator app, contact [support@recommand.eu](mailto:support@recommand.eu). Resetting your password doesn't turn off two-factor authentication.
+
+## Require it for your team
+
+If you manage a team, turn on **Require two-factor authentication** in its [settings](https://app.recommand.eu/team). You need two-factor authentication on your own account first.
+
+Members who don't have it lose access to the team until they set it up, and so do the [apps they connected](/docs/oauth). Their API keys keep working.
