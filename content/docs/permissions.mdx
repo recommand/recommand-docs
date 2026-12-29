@@ -1,6 +1,6 @@
 ---
 title: Team permissions
-description: Check what your API key or OAuth token can do in each team and find the permission ID for each action in Console.
+description: Check what your API key or OAuth token can do in each team, find the permission ID for each action in Console and give team members a role.
 endpoints:
   - authentication/verify-auth
 ---
@@ -157,6 +157,37 @@ can grant themselves any team permission.
 | Delete API keys | `core.api_keys.delete` | No |
 | Read billing | `admin.billing.read` | Opt-in |
 | Manage billing | `admin.billing.write` | Opt-in |
+
+## Give team members a role
+
+A role is a set of permissions you give to a team member. A member can hold
+several roles, next to permissions you grant them individually, and can do
+everything these allow together.
+
+Every team starts with these roles, named in the team's language.
+
+| Role | What it allows |
+| --- | --- |
+| Administrator | Every permission on this page except **Manage team** |
+| Developer | The same as Administrator, except **Read billing** and **Manage billing** |
+| Support agent | See documents, companies, customers, suppliers and members, label documents and mark them as read. Can't send documents, or see rules, webhooks and integrations |
+| Subscription manager | **Read billing** and **Manage billing** only |
+
+If you manage the team, you can change these roles or create your own under
+[Roles](https://app.recommand.eu/team/roles) in the settings of Console.
+You can delete a role once nobody holds it.
+
+To give someone a role, open them on the
+[Team page](https://app.recommand.eu/team) and tick the roles they need. You
+can also choose roles when you invite someone. If you choose none, they
+start without permissions.
+
+**Manage team** can't be part of a role. Grant it to a member individually.
+
+Changing or taking away a role also affects the member's API keys. When a
+member loses a permission, their keys lose it too. A permission they gain
+isn't added to their existing keys, so
+[add it to a key](/docs/authentication#api-key-permissions) that needs it.
 
 ## Access to selected companies
 
