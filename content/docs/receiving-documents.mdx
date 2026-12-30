@@ -479,7 +479,7 @@ you the invoice:
 | Field | Required | Description |
 | --- | --- | --- |
 | `status` | Yes | One of the statuses above |
-| `documentReference` | Yes | The `id` of the invoice or credit note you answer and its `documentTypeCode`: `380` for an invoice, `381` for a credit note |
+| `documentReference` | Yes | The `id` of the invoice or credit note you answer and its `documentTypeCode`. Copy the type code from the document you answer: `380` for an invoice, `381` for a credit note, `389` for a self-billing invoice, `261` for a self-billing credit note |
 | `receiver.name` | Yes | The name of the party that sent you the invoice |
 | `clarifications` | Sometimes | Required for `under_query`, `conditionally_accepted` and `rejected` |
 | `invoiceResponseNumber` | No | Your own number for the response. One is generated when you leave it out |
