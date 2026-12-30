@@ -14,7 +14,10 @@ If you receive a `401 Unauthorized` response:
 ```json
 {
   "success": false,
-  "error": "Unauthorized"
+  "errors": {
+    "root": ["Unauthorized"]
+  },
+  "requestId": "req_01JFB3Q4ZK8M2N6P7R9S0T1V2W"
 }
 ```
 
@@ -51,7 +54,8 @@ If you receive a `403 Forbidden` response with `code` set to `insufficient_permi
   "errors": {
     "root": ["This operation needs the exchange.documents.send permission."]
   },
-  "code": "insufficient_permission"
+  "code": "insufficient_permission",
+  "requestId": "req_01JFB3Q4ZK8M2N6P7R9S0T1V2W"
 }
 ```
 
@@ -160,7 +164,8 @@ If document validation fails when using the [send document endpoint](/reference/
     "/:Invoice[1]/cac:LegalMonetaryTotal[1]": [
       "BR-CO-13: Invoice total amount without VAT (BT-109) = Σ Invoice line net amount (BT-131) - Sum of allowances on document level (BT-107) + Sum of charges on document level (BT-108)."
     ]
-  }
+  },
+  "requestId": "req_01JFB3Q4ZK8M2N6P7R9S0T1V2W"
 }
 ```
 
@@ -260,7 +265,8 @@ If sending fails during the request and no email fallback succeeds, the response
     "channel": "peppol",
     "category": "transport"
   },
-  "outcomeUnknown": true
+  "outcomeUnknown": true,
+  "requestId": "req_01JFB3Q4ZK8M2N6P7R9S0T1V2W"
 }
 ```
 
@@ -282,7 +288,7 @@ If you configured `email.when: "on_peppol_failure"`, a later Peppol failure can 
 
    - This is usually temporary; implement retry logic
    - Configure [email delivery](/reference/sending/send-document) as a fallback and track the email attempt separately
-   - If it persists, contact support with the recipient identifier and the time of the attempt
+   - If it persists, contact support with the recipient identifier and the `requestId` of the attempt
 
 2. **Document size limits**
    - Reduce attachment sizes or split into multiple documents
@@ -380,9 +386,15 @@ app.post("/peppol-webhook", (req, res) => {
 | 404        | Not Found                   | Verify endpoint path and resource IDs        |
 | 422        | Recipient could not be reached | Retry later, unless `outcomeUnknown` is `true`; check the recipient's registration; configure email fallback |
 | 429        | Too Many Requests           | Implement rate limiting and backoff strategy |
-| 500        | Server Error                | Retry later; contact support if persistent. A send's `500` means nothing went out, so you can send it again under the same `Idempotency-Key` |
+| 500        | Server Error                | Retry later; contact support with the `requestId` if persistent. A send's `500` means nothing went out, so you can send it again under the same `Idempotency-Key` |
 
 ## Debugging Network Issues
+
+### Request IDs
+
+Every API response carries a `Recommand-Request-Id` header with the ID we gave the request, such as `req_01JFB3Q4ZK8M2N6P7R9S0T1V2W`. A failed request also returns it in its body as `requestId`, as in the examples above. The ID is ours: a `Recommand-Request-Id` header you send yourself is ignored.
+
+Log the ID with your own records. Requests made with an API key appear on the API activity page in Console for 30 days, where you can search for the ID to see the details of the request. When you contact support, include the ID so we can find the request.
 
 ### Request-Response Logging
 
@@ -412,6 +424,7 @@ async function makeApiRequest(method, url, body = null) {
     const responseTime = Date.now() - startTime;
 
     console.log(`Response Status: ${response.status} (${responseTime}ms)`);
+    console.log("Request ID:", response.headers.get("Recommand-Request-Id"));
 
     const responseBody = await response.json();
     console.log("Response Body:", responseBody);
@@ -485,6 +498,7 @@ If you've tried the troubleshooting steps and still face issues:
 
 1. **Gather debugging information**
    - API request and response details
+   - The request ID of each failed request
    - Error messages and codes
    - Steps to reproduce the issue
    - Timestamps of when issues occurred

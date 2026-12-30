@@ -32,7 +32,8 @@ const errorSample = `{
   },
   "invalidInputDetails": [
     { "path": "document.buyer.name", "message": "Required" }
-  ]
+  ],
+  "requestId": "req_01JFB3Q4ZK8M2N6P7R9S0T1V2W"
 }`;
 
 const authMethods = [
@@ -73,7 +74,12 @@ const statusCodes = [
   },
   {
     code: "500",
-    text: "Something failed on our side. Retry, and contact support if it persists.",
+    text: (
+      <>
+        Something failed on our side. Retry, and contact support with the{" "}
+        <code className="font-mono text-[13px]">requestId</code> if it persists.
+      </>
+    ),
   },
 ];
 
@@ -262,7 +268,9 @@ export function ReferenceOverview() {
             Errors use standard HTTP status codes. The body has{" "}
             <code className="font-mono text-[13px]">success: false</code> and an{" "}
             <code className="font-mono text-[13px]">errors</code> object with
-            messages per field.
+            messages per field, and a{" "}
+            <code className="font-mono text-[13px]">requestId</code> that
+            identifies the request.
           </p>
           <div className="flex flex-col pt-2">
             <div className="flex gap-6 border-b border-line-strong pb-2 text-[12px] leading-4 font-semibold uppercase tracking-[0.08em] text-muted-foreground">
@@ -312,7 +320,11 @@ export function ReferenceOverview() {
             <span className={key}>"message"</span>
             {": "}
             <span className={str}>"Required"</span>
-            {" }\n  ]\n}"}
+            {" }\n  ],\n  "}
+            <span className={key}>"requestId"</span>
+            {": "}
+            <span className={str}>"req_01JFB3Q4ZK8M2N6P7R9S0T1V2W"</span>
+            {"\n}"}
           </CodePanel>
           <div className="flex flex-col gap-2">
             <h3 className="text-web-h4 font-semibold text-ink">Retry safely</h3>
@@ -321,6 +333,22 @@ export function ReferenceOverview() {
               <code className="font-mono text-[13px]">Idempotency-Key</code>{" "}
               header. When a call times out, retry with the same key: you get
               the first response back and the document goes out once.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <h3 className="text-web-h4 font-semibold text-ink">
+              Keep the request ID
+            </h3>
+            <p className="text-web-label font-normal leading-[22px] text-body">
+              Every response carries a{" "}
+              <code className="font-mono text-[13px]">
+                Recommand-Request-Id
+              </code>{" "}
+              header, and a failure also returns it in the body as{" "}
+              <code className="font-mono text-[13px]">requestId</code>. Log it
+              with your own records: you can look up a request made with an API
+              key on the API activity page in Console, and support finds the
+              request from its ID.
             </p>
           </div>
         </div>
