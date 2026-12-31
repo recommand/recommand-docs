@@ -328,18 +328,19 @@ A template is refused when it:
 - uses Mustache partials (`{{> header}}`) or changes its delimiters (`{{=<% %>=}}`)
 - is larger than 2,000,000 characters, including embedded images and fonts
 - takes too long to render
+- gives a PDF that can't be converted to PDF/A-3, when it is for a [Factur-X or ZUGFeRD file](#factur-x-and-zugferd)
 
 If the PDF can't be made because our rendering service is unavailable, the request fails with a `503` and nothing is sent. Your template is fine then, and you can retry the same request.
 
 ## Factur-X and ZUGFeRD
 
-A Factur-X or ZUGFeRD file has to meet the PDF/A-3 standard, and custom templates are not supported for it. When such a file is made for your document, for example for a French recipient or with `email.documentProfile`, its PDF keeps the built-in layout. The document is sent, and the response says so in `warnings`:
+When a Factur-X or ZUGFeRD file is made for your invoice or credit note, for example for a French recipient or with `email.documentProfile`, its PDF has your layout too. You don't need a different template: Recommand converts the PDF to PDF/A-3, the standard these files have to meet, and verifies the result. If that fails, the request is refused with a `400` under `pdfGeneration.template`, and nothing is sent.
+
+A PDF you [attach yourself](/docs/sending-invoices#adding-attachments) comes first. The file then has the layout of that PDF, and the response says so in `warnings`:
 
 ```json
-"warnings": ["The custom template was not used for the Factur-X / ZUGFeRD PDF."]
+"warnings": ["The custom template was not used for the Factur-X / ZUGFeRD PDF, which has the layout of the PDF you supplied."]
 ```
-
-To use your own layout there, [attach a PDF](/docs/sending-invoices#adding-attachments) you made yourself.
 
 ## After Sending
 
