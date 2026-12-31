@@ -1,42 +1,185 @@
-/* ——— API reference brand overrides ———
+/* ——— API reference ———
  *
- * Import AFTER globals.css in src/app/layout.tsx:
- *   import "./api-reference.css";
- *
- * Complements the @theme overrides in globals.css (which brand-map the
- * `*-600` Tailwind colors fumadocs-openapi method badges use in LIGHT mode).
+ * Imported after globals.css in src/app/layout.tsx. The endpoint layout itself
+ * is built with utilities (src/components/api/operation-layout.tsx); this file
+ * covers what fumadocs renders on its own: the method labels in the sidebar,
+ * markdown inside parameter descriptions and the highlighted code samples.
  */
 
-/* fumadocs-openapi method badges use `dark:text-{color}-400` in dark mode,
- * and the schema/playground UI uses `text-red-400` / `text-orange-400` in
- * both modes. Nothing else in this repo uses the -400 Tailwind palette, so
- * remap those variables to brand tokens. These declarations are un-layered
- * and therefore win over Tailwind's `@layer theme` definitions.
- *
- * Method mapping (fumadocs, not configurable): GET green -> folder mint,
- * POST blue -> progress, PUT yellow -> data, PATCH orange -> warning,
- * DELETE red -> danger. */
-:root {
-  --color-red-400: var(--danger);
-  --color-orange-400: var(--warning);
+/* ——— Markdown inside the reference ———
+ * `var(--font-mono)` at runtime is the brand's literal "Geist Mono", while
+ * next/font registers the face under a generated name, so plain CSS reads the
+ * next/font variable directly. */
+.rcmd-api,
+.rcmd-api-overview {
+  --api-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-.dark {
-  --color-green-400: var(--folder);
-  --color-blue-400: var(--progress);
-  --color-yellow-400: var(--data);
-  --color-orange-400: var(--warning);
-  --color-red-400: var(--danger);
+.rcmd-api-prose {
+  & p {
+    margin: 0;
+  }
+  & p:not(:first-child) {
+    margin-top: 8px;
+  }
+  & a {
+    color: var(--link);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  & code {
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+    padding: 1px 5px;
+    font-family: var(--api-mono);
+    font-size: 13px;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  & ul,
+  & ol {
+    margin: 6px 0 0;
+    padding-inline-start: 20px;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+}
+
+.rcmd-api-description {
+  & p {
+    margin: 0;
+  }
+  & :is(p, ul):not(:first-child) {
+    margin-top: 12px;
+  }
+  & ul {
+    list-style: disc;
+    padding-inline-start: 20px;
+  }
+  & a {
+    color: var(--link);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  & code {
+    font-family: var(--api-mono);
+    font-size: 14px;
+    color: var(--ink);
+  }
+}
+
+/* Nested attribute boxes drop the line under their last row. */
+.rcmd-api-nested > div:last-child {
+  border-bottom-width: 0;
+}
+
+/* ——— Code samples ———
+ * The sample panels draw their own frame, tab row and copy button, so the
+ * code block fumadocs renders inside them is reduced to the highlighted code.
+ * The doubled class outranks the framed code block style of the guides
+ * (src/app/styles/guides.css). Code stays on the dark code ground in both
+ * colour modes. */
+.rcmd-sample figure.shiki.shiki {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-body-dark);
+
+  & > div:first-child:has(> button) {
+    display: none;
+  }
+  & :is(pre, code) {
+    font-family: var(--api-mono);
+    font-size: 12px;
+    line-height: 20px;
+  }
+  & .line {
+    --padding-left: 20px;
+    --padding-right: 20px;
+  }
+  & [class*="fd-scroll-container"] {
+    max-height: none;
+    padding-block: 16px;
+  }
 }
 
 /* The brand code themes (src/lib/code-theme.ts) set keywords in bold ink.
  * Shiki emits this as `--shiki-*-font-weight` variables in dual-theme CSS
- * variables mode, but fumadocs' preset only applies color and font-style —
- * apply the weight here (falls back to inherit when a token sets none). */
+ * variables mode, but fumadocs' preset only applies color and font-style, so
+ * the weight is applied here (inherit when a token sets none). */
 .shiki code span {
   font-weight: var(--shiki-light-font-weight, inherit);
 }
 
 .dark .shiki code span {
   font-weight: var(--shiki-dark-font-weight, inherit);
+}
+
+/* ——— Sidebar method pills (Paper: "D03 · Endpoint") ———
+ * fumadocs-openapi appends the method to each endpoint name as
+ * `<span class="font-mono ... text-{color}-600">METHOD</span>`. Show it as a
+ * 40px pill in front of the name instead, with the same colours as the pill on
+ * the endpoint page (src/components/api/method-pill.tsx). */
+:is(#nd-sidebar, #nd-sidebar-mobile) a:has(> span.font-mono.text-nowrap) {
+  gap: 10px;
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) a > span.font-mono.text-nowrap {
+  order: -1;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  margin-inline-start: 0;
+  border-radius: var(--radius-sm);
+  padding-block: 1px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  background-color: var(--background);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) a > span.font-mono.text-blue-600 {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) a > span.font-mono.text-green-600 {
+  background-color: var(--color-evergreen-100);
+  color: var(--color-evergreen-900);
+  box-shadow: none;
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) a > span.font-mono.text-red-600 {
+  background-color: var(--destructive-soft);
+  color: var(--destructive);
+  box-shadow: none;
+  /* "DELETE" does not fit the pill. Screen readers still read the full word. */
+  font-size: 0;
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) a > span.font-mono.text-red-600::after {
+  content: "DEL";
+  font-size: 11px;
+}
+
+.dark :is(#nd-sidebar, #nd-sidebar-mobile) a > span.font-mono.text-green-600 {
+  background-color: color-mix(
+    in srgb,
+    var(--color-evergreen-100) 15%,
+    transparent
+  );
+  color: var(--color-evergreen-200);
 }

@@ -1,0 +1,19 @@
+---
+title: Limit API keys and connected apps to selected companies
+description: An API key or a connected app can now be limited to some of a team's companies.
+date: 2026-12-23
+---
+
+A key or an app with a permission used to hold it for every company in the team. A team with several companies can now give a key or an app access to some of them only.
+
+### What changed
+
+- **API keys for selected companies**: when you create or open a key in Console, choose under **Companies** between **All of them** and **Only the selected ones**. A limited key sees and changes only those companies and what belongs to them, such as their documents, identifiers and webhooks. See [Limit a key to selected companies](/docs/authentication#limit-a-key-to-selected-companies).
+- **Connected apps too**: on the consent screen, a user can limit an app to selected companies in each team they grant. The account page in Console shows the companies next to the app. See [OAuth for apps](/docs/oauth#asking-the-user-for-access).
+- **Some permissions stay team-wide**: customers, suppliers, labels, ... belong to the team and not to one company.
+
+### What you need to do
+
+Nothing. Existing keys and connected apps keep reaching every company in their team.
+
+To limit a key, open it in the API Keys section of Console, choose **Only the selected ones** under **Companies**, tick the companies and save. To limit an app you already connected, disconnect it on your account page and connect it again.

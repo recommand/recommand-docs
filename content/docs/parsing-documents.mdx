@@ -1,0 +1,174 @@
+---
+title: Parsing documents
+description: Read an XML invoice, a PDF with embedded invoice XML, a Peppol response or a French lifecycle status and check the validation result.
+endpoints:
+  - documents/parse
+---
+
+If a supplier emails you an invoice, use [Parse Document](/reference/documents/parse)
+to read the invoice number, amounts and line items as JSON. You can upload
+an XML file or a PDF with embedded invoice XML, such as ZUGFeRD or Factur-X.
+For a scan or a plain PDF, ask the supplier for the XML.
+
+You can also read a Peppol Invoice Response or Message Level Response, and a
+French lifecycle status (CDAR), when one reaches you outside your Recommand inbox.
+
+Keep the original file. Recommand doesn't store the upload or the parsed
+document, add it to your inbox or trigger a webhook.
+
+## Upload one file
+
+Use [credentials](/docs/authentication#api-key-permissions) with access to
+the company and the **Generate documents** permission
+(`exchange.documents.generate`). The same permission covers generating,
+previewing and parsing documents. Your team needs access to document exchange.
+The buyer and seller come from the file.
+
+Set `COMPANY_ID`, `API_KEY_ID` and `API_KEY_SECRET`. Run this command in the
+directory containing `invoice.pdf`. For XML, change `@invoice.pdf` to `@invoice.xml`.
+
+```bash
+curl -sS -u "$API_KEY_ID:$API_KEY_SECRET" \
+  -F 'file=@invoice.pdf' \
+  "https://app.recommand.eu/api/v1/$COMPANY_ID/parse"
+```
+
+## Check the result
+
+**HTTP 200 means Recommand could read the file.** Check `validation.result`
+before importing the data. For example, a ZUGFeRD invoice returns these
+fields, among others.
+
+```json
+{
+  "success": true,
+  "format": "pdf",
+  "documentProfile": "factur-x-en16931",
+  "documentType": "invoice",
+  "document": {
+    "invoiceNumber": "INV-2026-001",
+    "currency": "EUR",
+    "totals": { "payableAmount": "119.00" }
+  },
+  "validation": { "result": "valid", "errors": [] }
+}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `valid` | The XML passed the selected rules. |
+| `invalid` | The XML failed validation. Inspect `validation.errors` for rule and field details. |
+| `not_supported` | No ruleset was available. Treat the document as unchecked. |
+| `error` | Validation could not finish. Retry with the original file. |
+
+Use `documentType` to choose how to read `document`. It has the same fields
+as a document of that type in your inbox:
+
+| `documentType` | Read for example |
+| --- | --- |
+| `invoice`, `selfBillingInvoice` | `document.invoiceNumber` |
+| `creditNote`, `selfBillingCreditNote` | `document.creditNoteNumber` |
+| `invoiceResponse` | `document.status` and `document.documentReference.id` |
+| `messageLevelResponse` | `document.responseCode` and `document.envelopeId` |
+| `frenchInvoicingCdar` | `document.statusCode` and `document.invoiceId` |
+
+For PDFs, validation covers the embedded XML. Check the visible amounts
+separately if you need to confirm they match. The API doesn't check PDF/A
+conformance.
+
+## Supported profiles
+
+The response identifies the file format in `format` and the standard in
+`documentProfile`. [Document profiles](/docs/document-profiles) shows what
+else each profile supports.
+
+| File or standard | `documentType` | `format` | `documentProfile` |
+| --- | --- | --- | --- |
+| Peppol BIS Billing 3.0 UBL | invoice, credit note | `ubl` | `peppol-bis-billing-3-ubl` |
+| Peppol BIS Self-Billing 3.0 | self-billing invoice, self-billing credit note | `ubl` | `peppol-bis-self-billing-3` |
+| SI-UBL 2.0 (NLCIUS) | invoice, credit note | `ubl` | `nl-si-ubl-2` |
+| XRechnung 3.0 UBL | invoice, credit note | `ubl` | `de-xrechnung-3-ubl` |
+| XRechnung 3.0 CII | invoice, credit note | `cii` | `de-xrechnung-3-cii` |
+| EN 16931 CII | invoice, credit note | `cii` | `en16931-cii` |
+| EN 16931 UBL | invoice, credit note | `ubl` | `en16931-ubl` |
+| France EXTENDED-CTC-FR UBL | invoice, credit note | `ubl` | `fr-extended-ubl` |
+| France EXTENDED-CTC-FR CII | invoice, credit note | `cii` | `fr-extended-cii` |
+| ZUGFeRD or Factur-X EN 16931 | invoice, credit note | `pdf` | `factur-x-en16931` |
+| PDF with one generic EN 16931 CII file and no confirmed hybrid profile | invoice, credit note | `pdf` | `null` |
+| Peppol Invoice Response 3 | `invoiceResponse` | `ubl` | `peppol-bis-invoice-response-3` |
+| Peppol Message Level Response 3 | `messageLevelResponse` | `ubl` | `peppol-bis-message-level-response-3` |
+| French lifecycle status (CDAR) | `frenchInvoicingCdar` | `cdar` | `fr-cdar` |
+
+- **UBL** needs exactly one `cbc:CustomizationID`. An Invoice Response and a
+  Message Level Response have the same `ApplicationResponse` root, so the
+  `CustomizationID` decides which one you get. Without one, or with an
+  unknown value, the API returns `unsupported_format`. A `CustomizationID` of
+  exactly `urn:cen.eu:en16931:2017` reads as `en16931-ubl`.
+- **CII** supports type codes `380` (invoice) and `381` (credit note).
+  Other codes, including `384` for corrected invoices, return `unsupported_format`.
+  XRechnung extensions also return `unsupported_format`.
+- **PDF** needs one billing XML file that declares `urn:cen.eu:en16931:2017`.
+  The API checks the PDF metadata against the embedded file. If the profile
+  is `null`, use the result as generic EN 16931 CII. A filename such as
+  `factur-x.xml` alone doesn't identify the profile.
+
+Recommand applies the ZUGFeRD EN 16931 XML rules to identified hybrid PDFs
+and generic EN 16931 rules to other supported CII PDFs. ZUGFeRD 1.0 and
+PDFs declaring MINIMUM, BASIC WL, BASIC, EXTENDED or XRECHNUNG return
+`unsupported_format`.
+
+### French documents
+
+French files are read like the other rows in the table, with two differences:
+
+- A parsed French invoice or credit note has no `countrySpecific.businessProcess`.
+  Whether it is regulated depends on the Peppol process it travelled over, and a
+  file doesn't record that. A French CIUS file declares only
+  `urn:cen.eu:en16931:2017`, so it reads as generic EN 16931: `en16931-ubl`
+  or `en16931-cii`. A French Factur-X PDF reads as `factur-x-en16931`.
+- Parsing a CDAR doesn't record the status on the invoice it refers to. The
+  accepted CDAR forms are listed in the [Parse Document reference](/reference/documents/parse).
+
+## Handle failures
+
+A PDF without billing XML returns HTTP 422.
+
+```json
+{
+  "success": false,
+  "code": "missing_xml",
+  "errors": { "root": ["The PDF contains no embedded billing XML."] }
+}
+```
+
+An `ApplicationResponse` without a `CustomizationID` also returns HTTP 422.
+
+```json
+{
+  "success": false,
+  "code": "unsupported_format",
+  "errors": { "root": ["The document type or profile is not supported."] }
+}
+```
+
+Use the error code to decide whether to correct the request or ask the supplier for another file.
+
+| HTTP | Code | What to check |
+| --- | --- | --- |
+| 400 or 415 | `invalid_upload` | Use a multipart request with one non-empty file under `file`. |
+| 413 | `file_too_large` | Check the [file limits](#file-limits). For complex PDFs, upload the billing XML directly. |
+| 422 | `unreadable_pdf` | Supply a readable, unencrypted PDF. |
+| 422 | `missing_xml` | Request the hybrid PDF or the original billing XML. |
+| 422 | `ambiguous_xml` | Supply one billing document per request. |
+| 422 | `malformed_xml` | Check XML syntax, encoding and the absence of a DTD. |
+| 422 | `unsupported_format` | Check the syntax, profile and document type against the [supported profiles](#supported-profiles). |
+| 422 | `unmappable_document` | Check the business values against the v1 schema for that document type. |
+
+## File limits
+
+- Upload one non-empty `file` of up to 25 MiB. Allow your HTTP client to set
+  the multipart boundary. The multipart envelope can add up to 64 KiB.
+- PDFs may contain up to 32 attachments. The extracted files and XMP
+  metadata together can use up to 25 MiB.
+- XML must use UTF-8 without a DTD. It can contain up to 250,000 elements
+  nested up to 128 levels deep.

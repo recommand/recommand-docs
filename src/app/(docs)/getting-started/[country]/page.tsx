@@ -1,9 +1,10 @@
-import { DocsPage } from "fumadocs-ui/page";
-import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { JsonLd } from "@/components/letterhead";
+import { countryFacts } from "@/components/country-guides/facts";
+import { CodeSquare, FactsStrip } from "@/components/country-guides/ui";
+import { JsonLd } from "@/components/json-ld";
+import { PageField } from "@/components/shell/page-field";
 import {
   answersForCountry,
   type Country,
@@ -16,9 +17,9 @@ import {
   guideUrl,
   SITE_URL,
 } from "@/lib/country-guides-data";
-import { metaDescription, openGraphFor } from "@/lib/seo";
+import { metaDescription, pageSeo } from "@/lib/seo";
 import { GuidePicker } from "../guide-picker";
-import { Breadcrumbs, Eyebrow, hairline } from "../guide-ui";
+import { Breadcrumbs, Eyebrow } from "../guide-ui";
 
 type PageParams = { country: string };
 
@@ -38,7 +39,7 @@ export default async function CountryIndex(props: {
   if (!country) notFound();
 
   const trail = [
-    { href: GUIDE_BASE_URL, label: "Getting started" },
+    { href: GUIDE_BASE_URL, label: "Country guides" },
     { label: country.label },
   ];
 
@@ -71,70 +72,85 @@ export default async function CountryIndex(props: {
   const others = countries.filter((candidate) => candidate.id !== country.id);
 
   return (
-    <DocsPage full>
+    <div className="relative w-full">
       <JsonLd data={jsonLd} />
+      <PageField height={380} />
 
-      <Breadcrumbs trail={trail} />
+      <div className="relative mx-auto flex w-full max-w-[1100px] flex-col gap-10 px-5 pt-10 pb-20 sm:pt-14 xl:px-0">
+        <header className="flex max-w-[720px] flex-col gap-4">
+          <Breadcrumbs trail={trail} />
+          <div className="flex items-center gap-3 pt-2">
+            <CodeSquare code={country.code ?? "+30"} size="md" />
+            <Eyebrow>Country guide</Eyebrow>
+          </div>
+          <h1 className="text-[34px] leading-[40px] font-semibold tracking-[-0.03em] text-ink sm:text-web-h1">
+            {pageTitle(country)}
+          </h1>
+          <p className="text-web-intro text-body sm:text-web-lede">
+            {country.hint} Answer the two remaining questions to get the guide
+            for your situation.
+          </p>
+        </header>
 
-      <header className="pt-4 pb-8">
-        <Eyebrow>
-          Recommand · Getting started {country.flag} {country.label}
-        </Eyebrow>
-        <h1 className="display mt-5 text-4xl text-fd-foreground sm:text-5xl">
-          {pageTitle(country)}
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fd-muted-foreground">
-          {country.hint} Answer the two remaining questions to get the guide for
-          your situation.
-        </p>
-      </header>
+        <FactsStrip facts={countryFacts[country.id]} />
 
-      <GuidePicker initial={{ country: country.id }} />
+        <GuidePicker initial={{ country: country.id }} />
 
-      <section className="pt-10">
-        <span className="eyebrow text-fd-muted-foreground">
-          All {answersForCountry(country).length} guides for {country.prose}
-        </span>
-        <div className={`mt-5 border-t ${hairline}`}>
-          {answersForCountry(country).map((answers) => (
-            <Link
-              key={guideUrl(answers)}
-              href={guideUrl(answers)}
-              className={`group flex items-start gap-4 border-b py-4 no-underline ${hairline}`}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-fd-foreground transition-colors group-hover:text-folder-dark dark:group-hover:text-folder">
-                  {guideHeading(answers)}
+        <section
+          aria-labelledby="country-guides"
+          className="flex flex-col gap-4 pt-4"
+        >
+          <h2 className="text-web-h2 text-ink" id="country-guides">
+            All {answersForCountry(country).length} guides for {country.prose}
+          </h2>
+          <div className="border-t border-line">
+            {answersForCountry(country).map((answers) => (
+              <Link
+                className="group flex items-start gap-4 border-b border-line py-4"
+                href={guideUrl(answers)}
+                key={guideUrl(answers)}
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="text-web-label font-semibold text-ink transition-colors group-hover:text-primary">
+                    {guideHeading(answers)}
+                  </span>
+                  <span className="line-clamp-2 text-[14px] leading-5 text-body">
+                    {guideDescription(answers)}
+                  </span>
                 </span>
-                <span className="mt-1 line-clamp-2 block text-sm leading-relaxed text-fd-muted-foreground">
-                  {guideDescription(answers)}
+                <span
+                  aria-hidden="true"
+                  className="pt-0.5 text-muted-foreground transition-colors group-hover:text-primary"
+                >
+                  →
                 </span>
-              </span>
-              <ArrowUpRight
-                aria-hidden="true"
-                className="mt-1.5 size-4 shrink-0 text-fd-muted-foreground/50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-folder-dark dark:group-hover:text-folder"
-              />
-            </Link>
-          ))}
-        </div>
-      </section>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-      <section className={`mt-10 border-t pt-6 ${hairline}`}>
-        <span className="eyebrow text-fd-muted-foreground">
-          Other countries
-        </span>
-        <p className="mt-3 leading-relaxed text-fd-muted-foreground">
-          {others.map((other, index) => (
-            <span key={other.id}>
-              {index > 0 && " · "}
-              <Link href={countryUrl(other)}>
+        <section
+          aria-labelledby="other-countries"
+          className="flex flex-col gap-3"
+        >
+          <Eyebrow>
+            <span id="other-countries">Other countries</span>
+          </Eyebrow>
+          <div className="flex flex-wrap gap-2">
+            {others.map((other) => (
+              <Link
+                className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-[14px] leading-5 text-body shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:bg-hover hover:text-ink"
+                href={countryUrl(other)}
+                key={other.id}
+              >
+                <CodeSquare code={other.code ?? "+30"} />
                 Peppol e-invoicing in {other.prose}
               </Link>
-            </span>
-          ))}
-        </p>
-      </section>
-    </DocsPage>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
   );
 }
 
@@ -154,7 +170,11 @@ export async function generateMetadata(props: {
   return {
     title,
     description: metaDescription(description),
-    alternates: { canonical: countryUrl(country) },
-    openGraph: openGraphFor(countryUrl(country), { title, description }),
+    ...pageSeo(countryUrl(country), {
+      title,
+      description,
+      type: "article",
+      image: "page",
+    }),
   };
 }

@@ -1,11 +1,14 @@
 'use client';
 /**
- * Installed from the Fumadocs registry (`api-docs/schema`), with one local
- * change: properties whose type has nested fields expand inline under a
- * "Show Child Attributes" toggle, instead of opening the type in a popover.
- * Value lists (enums) also stay on one line instead of one item per row.
- * Search for `ChildAttributes` and `ValueList` when reinstalling or updating
- * this file.
+ * Installed from the Fumadocs registry (`api-docs/schema`), with local changes:
+ * - properties whose type has nested fields expand inline under a "Show N
+ *   attributes" toggle, instead of opening the type in a popover;
+ * - value lists (enums) render as chips, the first six shown;
+ * - rows show a mono name, the type and a "required" or "optional" label,
+ *   with the description below;
+ * - the property filter only shows on objects with many properties.
+ * Search for `ChildAttributes`, `ValueList`, `RequiredLabel` and
+ * `FILTER_THRESHOLD` when reinstalling or updating this file.
  */
 import {
   type ComponentProps,
@@ -25,7 +28,7 @@ import {
 import { useTranslations } from '@fuma-translate/react';
 import { buttonVariants } from '../../ui/button';
 import { useCopyButton } from 'fumadocs-ui/utils/use-copy-button';
-import { CheckIcon, ChevronDownIcon, FilterIcon, LinkIcon, PlusIcon, XIcon } from 'lucide-react';
+import { CheckIcon, FilterIcon, LinkIcon, PlusIcon, XIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover';
 import { cn } from '../../../lib/cn';
 import { cva } from 'class-variance-authority';
@@ -233,14 +236,26 @@ function decodePath(path: string, highlighted: string | null): PathItemState[] {
   return out;
 }
 
-const typeVariants = cva('text-sm text-start text-fd-muted-foreground font-mono', {
+const typeVariants = cva('font-mono text-[12px] leading-4 text-start text-muted-foreground', {
   variants: {
     variant: {
       trigger:
-        'underline hover:text-fd-accent-foreground data-[popup-open]:text-fd-accent-foreground',
+        'underline decoration-dotted underline-offset-2 hover:text-ink data-[popup-open]:text-ink',
     },
   },
 });
+
+/** "required" in the warning text colour, otherwise a quiet "optional". */
+export function RequiredLabel({ required }: { required?: boolean }) {
+  return required ? (
+    <span className="text-[12px] leading-4 font-semibold text-warning-text">required</span>
+  ) : (
+    <span className="text-[12px] leading-4 text-muted-foreground">optional</span>
+  );
+}
+
+/** Objects with at least this many properties get a filter field. */
+const FILTER_THRESHOLD = 15;
 
 interface TypeInfoTriggerProps {
   pathName: string;
@@ -363,10 +378,16 @@ function PopoverTypeInfoTrigger({ pathName, $ref, children }: TypeInfoTriggerPro
 
 function SchemaDescription({ schema, ...props }: ComponentProps<'div'> & { schema: SchemaData }) {
   return (
-    <div {...props} className={cn('prose-no-margin py-2 empty:hidden', props.className)}>
+    <div
+      {...props}
+      className={cn(
+        'rcmd-api-prose prose-no-margin py-1 text-[15px] leading-[22px] text-body empty:hidden',
+        props.className,
+      )}
+    >
       {schema.description}
       {schema.infoTags && schema.infoTags.length > 0 && (
-        <div className="flex flex-row gap-2 flex-wrap mt-2 empty:hidden">
+        <div className="flex flex-row gap-1.5 flex-wrap mt-2 empty:hidden">
           {schema.infoTags.map((tag, i) => (
             <Fragment key={i}>
               {'node' in tag ? (
@@ -413,25 +434,20 @@ function ObjectProperty({
     <div
       {...props}
       ref={mergeRefs(props.ref, ref)}
-      className={cn('text-sm border-t py-4 scroll-m-20 first:border-t-0', props.className)}
+      className={cn(
+        'group/prop flex flex-col gap-1 border-b border-line py-4 scroll-m-24',
+        props.className,
+      )}
     >
-      <div className="flex flex-wrap items-center gap-2 not-prose">
-        <span className="font-medium font-mono">
-          <span
-            className={cn(
-              highlighted
-                ? 'bg-fd-primary text-fd-primary-foreground rounded-sm'
-                : 'text-fd-primary',
-              schema.deprecated && 'line-through opacity-80',
-            )}
-          >
-            {name}
-          </span>
-          {required ? (
-            <span className="text-red-400">*</span>
-          ) : (
-            <span className="text-fd-muted-foreground">?</span>
+      <div className="flex flex-wrap items-baseline gap-2 not-prose">
+        <span
+          className={cn(
+            'font-mono text-[13px] leading-5 font-semibold',
+            highlighted ? 'rounded-sm bg-primary px-1 text-primary-foreground' : 'text-ink',
+            schema.deprecated && 'line-through opacity-80',
           )}
+        >
+          {name}
         </span>
         {schema.type === 'primitive' || expandable ? (
           <span className={cn(typeVariants())}>{schema.aliasName}</span>
@@ -440,10 +456,11 @@ function ObjectProperty({
             {schema.aliasName}
           </TypeInfoTrigger>
         )}
+        <RequiredLabel required={required} />
 
         <div className="flex-1" />
         {schema.deprecated && (
-          <span className="text-xs font-mono text-yellow-600 dark:text-yellow-400">
+          <span className="text-[12px] leading-4 font-semibold text-warning-text">
             {t('Deprecated')}
           </span>
         )}
@@ -451,7 +468,7 @@ function ObjectProperty({
           aria-live="polite"
           className={cn(
             buttonVariants({ size: 'icon-xs', variant: 'ghost' }),
-            'text-fd-muted-foreground [&_svg]:size-3.5',
+            'self-center text-muted-foreground opacity-0 transition-opacity group-hover/prop:opacity-100 focus-visible:opacity-100 [&_svg]:size-3.5',
           )}
           onClick={onClick}
         >
@@ -465,7 +482,7 @@ function ObjectProperty({
       </div>
       <SchemaDescription schema={schema} className="pb-0" />
       {expandable && (
-        <ChildAttributesToggle>
+        <ChildAttributesToggle count={countChildAttributes(refs, $type)}>
           <ChildAttributes $type={$type} parentPathIndex={parentPathIndex} />
         </ChildAttributesToggle>
       )}
@@ -489,19 +506,46 @@ function hasChildAttributes(
   return false;
 }
 
+/** Number of nested fields one level down, for the toggle label. */
+function countChildAttributes(
+  refs: SchemaUIGeneratedData['refs'],
+  $type: string,
+  depth = 0,
+): number {
+  const schema = refs[$type];
+  if (!schema || depth > 8) return 0;
+  if (schema.type === 'object') return schema.props.length;
+  if (schema.type === 'array') return countChildAttributes(refs, schema.item.$type, depth + 1);
+  if (schema.type === 'or' || schema.type === 'and') {
+    return Math.max(
+      0,
+      ...schema.items.map((item) => countChildAttributes(refs, item.$type, depth + 1)),
+    );
+  }
+  return 0;
+}
+
 /** Collapsed by default, children only render once opened (schemas can be recursive). */
-function ChildAttributesToggle({ children }: { children: ReactNode }) {
+function ChildAttributesToggle({ count, children }: { count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const toggleClass =
-    'flex items-center gap-1.5 text-xs text-fd-muted-foreground hover:text-fd-foreground transition-colors py-1';
+  const label = count > 0 ? `${count} ${count === 1 ? 'attribute' : 'attributes'}` : 'attributes';
 
   return (
-    <div className="mt-2 not-prose">
-      <button type="button" className={toggleClass} onClick={() => setOpen(!open)}>
+    <div className="mt-2 flex flex-col gap-2 not-prose">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="inline-flex items-center gap-1.5 self-start rounded-md px-3 py-1 text-[13px] leading-5 font-medium text-body shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:bg-hover hover:text-ink"
+        onClick={() => setOpen(!open)}
+      >
         {open ? <XIcon className="size-3" /> : <PlusIcon className="size-3" />}
-        {open ? 'Hide Child Attributes' : 'Show Child Attributes'}
+        {open ? `Hide ${label}` : `Show ${label}`}
       </button>
-      {open && <div className="border-l-2 border-fd-border ps-4 ms-0.5">{children}</div>}
+      {open && (
+        <div className="rcmd-api-nested rounded-md px-4 shadow-[inset_0_0_0_1px_var(--line)]">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -608,6 +652,22 @@ function PathItemBody({
     );
   }
   if (schema.type === 'object' && schema.props.length > 0) {
+    if (!objectSearchOverrides && schema.props.length < FILTER_THRESHOLD) {
+      return (
+        <>
+          <SchemaDescription schema={schema} />
+          {schema.props.map((prop) => (
+            <ObjectProperty
+              key={prop.name}
+              name={prop.name}
+              $type={prop.$type}
+              required={prop.required}
+              parentPathIndex={pathIndex}
+            />
+          ))}
+        </>
+      );
+    }
     return (
       <ObjectSearch pathIndex={pathIndex} schema={schema} {...objectSearchOverrides}>
         <SchemaDescription schema={schema} />
@@ -648,11 +708,11 @@ function ObjectSearch({ variant = 'default', schema, pathIndex, children }: Obje
     <>
       <div
         className={cn(
-          'flex items-center bg-fd-secondary text-fd-secondary-foreground transition-colors',
+          'flex items-center bg-surface text-ink transition-colors',
           variant === 'in-popover' &&
-            'sticky top-10 -mx-3 ps-3 border-b focus-within:[&_svg]:text-fd-primary',
+            'sticky top-10 -mx-3 ps-3 border-b border-line focus-within:[&_svg]:text-primary',
           variant === 'default' &&
-            'border rounded-md ps-2 shadow-sm focus-within:ring-2 focus-within:ring-fd-ring',
+            'mt-4 rounded-md ps-2.5 shadow-[inset_0_0_0_1px_var(--line)] focus-within:shadow-[inset_0_0_0_1px_var(--line-strong)]',
         )}
       >
         <FilterIcon className="text-fd-muted-foreground size-3.5 transition-colors" />
@@ -735,9 +795,9 @@ export function InlineTag({
 }) {
   if (prose) {
     return (
-      <div className="inline-flex gap-2 bg-fd-secondary border rounded-lg text-xs p-1.5 shadow-md max-w-full">
-        <span className="font-medium not-prose">{label}</span>
-        <span className="min-w-0 flex-1 text-fd-muted-foreground prose-sm prose-no-margin">
+      <div className="inline-flex max-w-full gap-2 rounded-sm bg-surface px-2 py-1 text-[12px] leading-4 shadow-[inset_0_0_0_1px_var(--line)]">
+        <span className="font-medium text-ink not-prose">{label}</span>
+        <span className="min-w-0 flex-1 text-body prose-sm prose-no-margin">
           {children}
         </span>
       </div>
@@ -745,58 +805,54 @@ export function InlineTag({
   }
 
   return (
-    <div className="inline-flex gap-2 bg-fd-secondary border rounded-lg text-xs p-1.5 shadow-md max-w-full not-prose">
-      <span className="font-medium">{label}</span>
-      <code className="min-w-0 flex-1 text-fd-muted-foreground wrap-break-word">{children}</code>
+    <div className="inline-flex max-w-full gap-2 rounded-sm bg-surface px-2 py-1 text-[12px] leading-4 shadow-[inset_0_0_0_1px_var(--line)] not-prose">
+      <span className="font-medium text-ink">{label}</span>
+      <code className="min-w-0 flex-1 font-mono text-body wrap-break-word">{children}</code>
     </div>
   );
 }
 
 /**
- * Allowed values on one line, separated like a union type. Long lists (country
- * codes, identifier schemes) are truncated until expanded.
+ * Allowed values as chips. Long lists (country codes, identifier schemes) show
+ * the first few until expanded.
  */
+const VALUE_LIST_PREVIEW = 6;
+
 function ValueList({ label, list }: { label: ReactNode; list: string[] }) {
   const [open, setOpen] = useState(false);
-  const values = list.map((item, i) => (
-    <Fragment key={item}>
-      {i > 0 && <span className="text-fd-muted-foreground/60"> | </span>}
-      {item}
-    </Fragment>
-  ));
-
-  if (list.length <= 4) return <InlineTag label={label}>{values}</InlineTag>;
+  const shown = open ? list : list.slice(0, VALUE_LIST_PREVIEW);
+  const hidden = list.length - shown.length;
+  const more = 'px-1.5 py-0.5 text-[12px] leading-4 text-muted-foreground hover:text-ink';
 
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={() => setOpen(!open)}
-      className="flex w-full items-start gap-2 bg-fd-secondary border rounded-lg text-xs text-start p-1.5 shadow-md not-prose"
-    >
-      <span className="font-medium shrink-0">{label}</span>
-      <code
-        className={cn(
-          'min-w-0 flex-1 text-fd-muted-foreground',
-          open ? 'wrap-break-word' : 'truncate',
-        )}
-      >
-        {values}
-      </code>
-      <ChevronDownIcon
-        className={cn(
-          'size-3.5 shrink-0 text-fd-muted-foreground transition-transform',
-          open && 'rotate-180',
-        )}
-      />
-    </button>
+    <div className="flex w-full flex-wrap items-center gap-1.5 not-prose">
+      <span className="sr-only">{label}</span>
+      {shown.map((item) => (
+        <code
+          key={item}
+          className="rounded-sm bg-surface px-2 py-0.5 font-mono text-[12px] leading-4 text-body shadow-[inset_0_0_0_1px_var(--line)]"
+        >
+          {item}
+        </code>
+      ))}
+      {hidden > 0 && (
+        <button type="button" className={more} onClick={() => setOpen(true)}>
+          +{hidden} more
+        </button>
+      )}
+      {open && list.length > VALUE_LIST_PREVIEW && (
+        <button type="button" className={more} onClick={() => setOpen(false)}>
+          Show fewer
+        </button>
+      )}
+    </div>
   );
 }
 
 export function BlockTag({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col w-full gap-2 bg-fd-secondary border rounded-lg p-1.5 shadow-md not-prose">
-      <p className="font-medium text-xs">{label}</p>
+    <div className="flex w-full flex-col gap-2 rounded-md bg-surface p-2 shadow-[inset_0_0_0_1px_var(--line)] not-prose">
+      <p className="text-[12px] leading-4 font-medium text-ink">{label}</p>
       {children}
     </div>
   );
@@ -837,7 +893,7 @@ function SchemaUIPopover() {
                 onClick={() => back(i)}
                 className={cn(
                   'hover:underline hover:text-fd-accent-foreground',
-                  isDuplicated && 'text-orange-400',
+                  isDuplicated && 'text-warning-text',
                 )}
               >
                 {text}

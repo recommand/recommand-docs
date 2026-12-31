@@ -4,30 +4,29 @@ title: French invoice lifecycle statuses
 
 ## Report back on the invoices you receive
 
-Inside the French perimeter, receiving an invoice comes with an obligation the
-other two countries do not have: you report its lifecycle back to the sender.
-Recommand models those status messages as a document type of their own,
-`frenchInvoicingCdar`, so you send them the same way you send anything else.
+When you approve a French invoice, send the seller a lifecycle status message
+(CDAR) with status `205`. Your access point already reports when the invoice
+arrives (`202`) and when it becomes available to you (`203`).
 
-<Callout type="info" title="Received and made available are sent for you">
-  When an invoice arrives, Recommand automatically sends the transmission
-  statuses back to the sender: `202` (received) when the document reaches the
-  access point, and `203` (made available) when it is delivered to you. You only
-  send the later processing statuses.
-</Callout>
+Send the CDAR from the buyer's company with `exchange.documents.send`.
+Use the seller's electronic address as `recipient`, including any routing
+suffix. In this example, `sellerAddress` is the full Peppol address, and
+`buyerSiren` and `sellerSiren` are the nine-digit SIRENs from the invoice.
+Use a new `cdarId` for each message and save it with the invoice.
 
 ```javascript
 await fetch(`https://app.recommand.eu/api/v1/${companyId}/send`, {
   method: "POST",
   headers: { Authorization: auth, "Content-Type": "application/json" },
   body: JSON.stringify({
-    recipient: "0225:987654321",
+    recipient: sellerAddress,
     documentType: "frenchInvoicingCdar",
     document: {
+      id: cdarId,
       businessProcess: "REGULATED",
-      senderRole: "WK",
+      senderRole: "BY",
       issuerRole: "BY",
-      issuerLegalId: "123456789",
+      issuerLegalId: buyerSiren,
       issuerLegalIdScheme: "0002",
       recipientRole: "SE",
       statusCode: "205",
@@ -35,27 +34,101 @@ await fetch(`https://app.recommand.eu/api/v1/${companyId}/send`, {
       invoiceId: "INV-2026-001",
       invoiceTypeCode: "380",
       invoiceIssueDate: "2026-08-17",
-      sellerLegalId: "987654321",
+      sellerLegalId: sellerSiren,
       sellerLegalIdScheme: "0002",
     },
   }),
 });
 ```
 
-The processing statuses that matter most on the receiving side:
+Match `invoiceId`, `invoiceIssueDate` and `sellerLegalId` to the original
+invoice. Include the scheme for each legal ID. Here both companies use
+their SIREN (`0002`). Set `businessProcess` to match the invoice, in this
+case `REGULATED` for a French domestic sale.
 
-| Status | Meaning                               |
-| ------ | ------------------------------------- |
-| `204`  | Taken in charge (processing started)  |
-| `205`  | Approved                              |
-| `206`  | Partially approved                    |
-| `207`  | In dispute                            |
-| `210`  | Refused                               |
-| `211`  | Payment sent                          |
+### Who sets the status?
 
-A refusal, partial approval or dispute carries a coded reason (`DOUBLON`,
-`TX_TVA_ERR`, `NON_CONFORME`, …) and an optional free-text note, so the sender
-knows what to fix. The full status and reason lists are on the [send document
+The buyer (`BY`) approves the invoice and sends that decision to the seller
+(`SE`). When the seller reports a payment, the seller sets the status and
+the buyer receives it. In both cases, `sellerLegalId` identifies the seller
+on the invoice.
+
+- `issuerRole` and `issuerLegalId` identify the party making the decision.
+- `senderRole` identifies the party sending it. Use `WK` here if a platform
+  sends the decision on that party's behalf. Keep the decision maker's
+  role in `issuerRole`. The API rejects `WK` as the issuer.
+- `recipientRole` identifies the party you address the message to.
+
+The sender and issuer can also be the buyer's agent (`AB`), the seller's
+agent (`SR`), a factor (`DL`), a payee (`PE`), a payer (`PR`), an invoicer
+(`II`) or an invoicee (`IV`). Neither can be the public invoicing portal (`DFH`).
+
+### Read transmission statuses
+
+Platforms set transmission statuses (`phase` `"305"`) automatically. You
+can receive these codes but cannot send them through the API.
+
+| Status | Meaning |
+| --- | --- |
+| `200` | Submitted |
+| `201` | Issued |
+| `202` | Received by the buyer's platform |
+| `203` | Made available to the buyer |
+| `213` | The platform rejected the invoice |
+| `221` | The receiving platform does not serve the recipient's address |
+| `501` | The platform could not accept the file |
+| `601` | The platform rejected a lifecycle status message |
+
+A buyer's refusal (`210`) answers the invoice. A platform rejection (`601`)
+answers a CDAR. For `601`, `invoiceTypeCode` is `"305"` and `invoiceId`
+identifies the rejected CDAR. Match it to the `document.id` you sent
+(`cdarId` in the example). The `id` in the send response identifies the
+document in Recommand. If you omit `document.id`, Recommand generates it.
+
+### Choose a processing status
+
+Send `statusCode` as a string. You can omit `phase`. Recommand sets it to
+`"23"` for all the processing statuses below.
+
+| Status | Meaning | Example reason when required |
+| --- | --- | --- |
+| `204` | Processing started | |
+| `205` | Approved | |
+| `206` | Partially approved | `QTE_ERR` for an incorrect quantity |
+| `207` | In dispute | `TX_TVA_ERR` for an incorrect VAT rate |
+| `208` | Suspended | `JUSTIF_ABS` for missing supporting documents |
+| `209` | Completed | |
+| `210` | Refused | `DOUBLON` for a duplicate invoice |
+| `211` | Payment sent | |
+| `212` | Payment collected | |
+| `214` | Validated or pre-validated | |
+| `220` | Cancelled and replaced by a corrective invoice or credit note | |
+| `224` | Direct payment requested | |
+| `225` | Factored | |
+| `226` | Factored confidentially | |
+| `227` | Payment account changed | |
+| `228` | No longer factored | |
+
+For `206`, `207`, `208` and `210`, include a `reasonCode` allowed for that
+status. For example, to refuse a duplicate invoice, replace the approval
+code in the example with these fields inside `document`.
+
+```json
+{
+  "statusCode": "210",
+  "reasonCode": "DOUBLON",
+  "reasonNote": "We already received INV-2026-001 on 17 August."
+}
+```
+
+You can use `AUTRE` for a partial approval or dispute if you explain the
+reason in `reasonNote`. A suspension or refusal requires a more specific code.
+Some codes you receive are reserved for the public invoicing portal or the
+platform rejecting a CDAR.
+
+To ask the seller to correct a disputed invoice, set `requestedActionCode`
+to `NIN` and describe the correction in `requestedAction`. You can find the
+reason and action codes on the [send document
 endpoint](/reference/sending/send-document).
 
 ## Report collection on the invoices you sent
@@ -78,9 +151,10 @@ the `202` and `203` their access point sent when they received yours.
 
 ## What counts towards your document quota
 
-You pay for documents and for the business answers to them, not for the
-messages platforms exchange to move them. Transmission statuses (`200`, `201`,
-`202`, `203`, `213` and `501`) never count, whether you receive them or
-Recommand sends them for you. Processing statuses (`204` to `212` and `214`)
-count as one document each, in both directions, exactly like an invoice: the
-party sending the decision and the party receiving it are treated alike.
+Each processing status you send or receive counts as one document.
+For example, if you receive an invoice, approve it and send a payment
+notice, you use three documents in total. The automatic `202` and `203`
+messages are free, as are all other transmission statuses.
+
+Recommand uses the status code to determine the phase for billing, even
+if an incoming message declares a different phase.

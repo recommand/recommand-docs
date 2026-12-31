@@ -1,39 +1,81 @@
-import { ArrowRight, Search } from "lucide-react";
 import Link from "next/link";
+import { NotFoundShell } from "@/components/home/not-found-shell";
+import { SearchTrigger } from "@/components/search-trigger";
 
+const destinations = [
+  {
+    title: "Quickstart",
+    body: "Your first document in a few minutes",
+    href: "/docs/quickstart",
+  },
+  {
+    title: "API reference",
+    body: "Every endpoint, request and response",
+    href: "/reference",
+  },
+  {
+    title: "Country guides",
+    body: "Setup steps for your country and case",
+    href: "/getting-started",
+  },
+  {
+    title: "FAQ",
+    body: "Answers about Peppol and the API",
+    href: "/faq",
+  },
+];
+
+/** The 404 page (Paper: "D11 · 404"). */
 export default function NotFound() {
   return (
-    <main className="grain relative flex min-h-[70vh] flex-col items-center justify-center px-4 text-center">
-      <p className="eyebrow flex items-center gap-2.5 text-folder-dark dark:text-folder">
-        <span
-          aria-hidden="true"
-          className="inline-block h-2 w-2 rounded-[2px] bg-folder"
-        />
-        404
-      </p>
-      <h1 className="display mt-5 text-5xl text-darkslate sm:text-6xl dark:text-sheet">
-        Page not found
-      </h1>
-      <p className="mt-4 max-w-md text-muted-foreground">
-        This page may have moved. Try the search, or start from the
-        documentation home.
-      </p>
-      <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
-        <Link
-          href="/"
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-darkslate px-6 text-sm font-medium text-sheet transition-colors hover:bg-slate dark:bg-folder dark:text-darkslate dark:hover:bg-folder/90"
+    <NotFoundShell>
+      <main className="relative flex grow flex-col items-center overflow-hidden px-5 pt-20 pb-16 md:px-16 md:pt-32 md:pb-24">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-[520px]"
         >
-          Documentation home
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-        <Link
-          href="/docs"
-          className="inline-flex h-11 items-center gap-2 rounded-lg border border-darkslate/20 px-6 text-sm font-medium text-darkslate transition-colors hover:border-darkslate/40 dark:border-sheet/25 dark:text-sheet dark:hover:border-sheet/50"
-        >
-          <Search className="h-4 w-4" />
-          Browse the guides
-        </Link>
-      </div>
-    </main>
+          <div className="absolute inset-0 bg-[url(/brand/field-light.png)] bg-cover bg-center dark:hidden" />
+          <div className="absolute inset-0 hidden bg-[url(/brand/field-dark.png)] bg-cover bg-[position:70%_40%] opacity-[0.14] dark:block" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_0%,color-mix(in_oklab,var(--color-background)_60%,transparent)_45%,var(--color-background)_100%)]" />
+        </div>
+
+        <div className="relative flex w-full max-w-[640px] flex-col items-center gap-8">
+          <div className="flex flex-col items-center gap-3">
+            <span className="rounded-sm bg-background px-2.5 py-0.5 font-mono text-[12px] leading-4 font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--color-line-strong)]">
+              404
+            </span>
+            <h1 className="text-center text-[32px] leading-[38px] font-semibold tracking-tight text-ink md:text-web-h1">
+              This page is not on our network
+            </h1>
+            <p className="text-center text-web-body text-body md:text-web-lede">
+              It may have moved when the docs were reorganised. Search for it,
+              or start from one of these.
+            </p>
+          </div>
+
+          <SearchTrigger
+            label="Search docs and endpoints"
+            className="max-w-[520px] shadow-[inset_0_0_0_1px_var(--color-line-strong),0_1px_2px_var(--color-shadow-near)]"
+          />
+
+          <div className="grid w-full gap-3 pt-4 sm:grid-cols-2">
+            {destinations.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex flex-col gap-1 rounded-xl bg-background px-5 py-4 shadow-[inset_0_0_0_1px_var(--color-line)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
+              >
+                <span className="text-web-h4 text-ink transition-colors group-hover:text-primary">
+                  {item.title} →
+                </span>
+                <span className="text-web-label font-normal text-body">
+                  {item.body}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </main>
+    </NotFoundShell>
   );
 }

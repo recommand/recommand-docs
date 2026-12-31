@@ -1,6 +1,11 @@
 ---
-title: Working with Webhooks
+title: Working with webhooks
 description: Set up webhooks to receive real-time notifications for Peppol document events like incoming invoices, delivery status updates, and more.
+endpoints:
+  - webhooks/create-webhook
+  - webhooks/get-webhooks
+  - webhooks/delete-webhook
+  - documents/get-document
 ---
 
 This guide explains how to set up and use webhooks to receive real-time notifications about Peppol document events using the [Recommand API](/reference/webhooks/get-webhooks).
@@ -123,6 +128,8 @@ if (webhookResult.success) {
 | `url`       | Your webhook endpoint URL                        | Yes      | `"https://your-domain.com/peppol-webhook"` |
 | `companyId` | Specific company to monitor (`null` for all)      | No       | `"c_123"` or `null`                        |
 | `secret`    | Secret used to sign deliveries with HMAC SHA-256 | No       | `"your_webhook_signing_secret"`            |
+
+An API key [limited to selected companies](/docs/authentication#limit-a-key-to-selected-companies) must set `companyId` to one of its companies. A webhook for all companies needs a key that reaches every company in the team.
 
 ## Verifying Webhook Signatures
 

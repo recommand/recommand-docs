@@ -6,6 +6,7 @@ import {
   referenceGroupDescriptions,
   referenceGroupNames,
   referenceGroupOrder,
+  referenceSidebarPages,
 } from "../src/lib/reference-groups";
 
 // ──────────────────────────────────────────────
@@ -101,10 +102,26 @@ if (unlistedTags.length > 0) {
   );
 }
 
-// Write root meta.json with ordered pages
+// Write root meta.json from the sidebar layout. Every group has to be on it,
+// as a folder or extracted with "...", or its pages are unreachable.
+const sidebarGroups = new Set(
+  referenceSidebarPages.map((entry) => entry.replace(/^\.\.\./, "")),
+);
+const groupsMissingFromSidebar = tagOrder.filter(
+  (tag) => !sidebarGroups.has(tag),
+);
+if (groupsMissingFromSidebar.length > 0) {
+  throw new Error(
+    `referenceSidebarPages in src/lib/reference-groups.ts is missing: ${groupsMissingFromSidebar.join(", ")}.`,
+  );
+}
 fs.writeFileSync(
   path.join(REFERENCE_DIR, "meta.json"),
-  JSON.stringify({ title: "API Reference", pages: [...tagOrder] }, null, 2),
+  JSON.stringify(
+    { title: "API Reference", pages: [...referenceSidebarPages] },
+    null,
+    2,
+  ),
 );
 
 // Write meta.json for each tag folder with spec-order pages, find first endpoint

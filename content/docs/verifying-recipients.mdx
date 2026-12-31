@@ -1,6 +1,10 @@
 ---
-title: Verifying Recipients
+title: Verifying recipients
 description: Check if a recipient is registered on the Peppol network and supports specific document types before sending, using the Recommand verify endpoint.
+endpoints:
+  - recipients/verify-recipient
+  - recipients/verify-document-support
+  - recipients/search-directory
 ---
 
 This guide explains how to verify if recipients exist in the Peppol network and support specific document types using the [Recommand API](/reference/recipients/verify-recipient).
@@ -190,6 +194,24 @@ inside the e-invoicing perimeter, who are published under
 `documentType` also accepts the short names as well as a full document type ID,
 so `"invoice"`, `"creditNote"`, `"selfBillingInvoice"` and
 `"selfBillingCreditNote"` all work.
+
+### Check a Document Profile
+
+If you send with `documentProfile`, check the same profile. Pass the short
+document type and the profile, and add `processId` to narrow it to one process:
+
+```javascript
+body: JSON.stringify({
+  peppolAddress: "0204:991-12345-67",
+  documentType: "creditNote",
+  documentProfile: "de-xrechnung-3-ubl",
+});
+```
+
+Recommand checks the exact Peppol identifiers a send with that profile would
+use. A profile without a Peppol route, such as `factur-x-en16931`, returns
+HTTP 400. Leave out `documentProfile` to keep checking a full document type ID.
+[Document profiles](/docs/document-profiles) lists the profiles you can check.
 
 ## Searching the Peppol Directory
 

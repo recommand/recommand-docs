@@ -11,6 +11,14 @@ import { codeThemes } from "./src/lib/code-theme";
 export const docs = defineDocs({
   dir: "content/docs",
   docs: {
+    schema: pageSchema.extend({
+      /**
+       * Endpoints the guide uses, as paths of pages in content/reference
+       * (for example `sending/send-document`). They are listed under "On
+       * this page" as "In the API reference".
+       */
+      endpoints: z.array(z.string()).optional(),
+    }),
     postprocess: {
       includeProcessedMarkdown: true,
     },

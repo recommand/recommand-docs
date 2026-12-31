@@ -1,4 +1,5 @@
 import { faqSource } from "@/lib/source";
+import faqMeta from "../../content/faq/meta.json";
 
 export type FaqItem = {
   title: string;
@@ -63,4 +64,27 @@ export function getCategories(): string[] {
 export function getCategoryItems(category: string): FaqItem[] | null {
   const data = getAllFaq();
   return data[category] || null;
+}
+
+export type FaqCategory = {
+  slug: string;
+  label: string;
+  items: FaqItem[];
+};
+
+/** Categories in editorial order (content/faq/meta.json), with questions. */
+export function getFaqCategories(): FaqCategory[] {
+  const data = getAllFaq();
+  const order: string[] = faqMeta.pages;
+  const rank = (slug: string) => {
+    const index = order.indexOf(slug);
+    return index === -1 ? order.length : index;
+  };
+  return Object.keys(data)
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+    .map((slug) => ({
+      slug,
+      label: getCategoryLabel(slug, data[slug]),
+      items: data[slug],
+    }));
 }

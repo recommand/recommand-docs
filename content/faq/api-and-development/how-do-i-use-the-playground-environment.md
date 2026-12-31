@@ -9,4 +9,4 @@ Use the Playground to safely test without sending documents over the real Peppol
 
 You can create playground environments at any time without limitations.
 
-For setup instructions, simulated delivery behavior, and test failure addresses, see [Using a playground](/docs#using-a-playground) in the Getting Started guide.
+For setup instructions, simulated delivery behavior, and test failure addresses, see [Using a playground](/docs/playground#using-a-playground) in the Playground guide.

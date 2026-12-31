@@ -1,43 +1,60 @@
 "use client";
 
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { Search } from "lucide-react";
+import { cn } from "@/lib/cn";
 
 /**
- * Hero search styled as a "document sheet": a sheet-light input card with a
- * paper offset sheet behind it, mono keycap chips for the hotkey.
+ * A large search field that opens the search dialog. Used in the home hero
+ * and on the 404 page; the top bar has its own compact field.
  */
-export function SearchTrigger() {
+export function SearchTrigger({
+  label = "Search guides, endpoints and questions",
+  className,
+}: {
+  label?: string;
+  className?: string;
+}) {
   const { setOpenSearch, hotKey } = useSearchContext();
 
   return (
-    <div className="relative">
-      <div
+    <button
+      type="button"
+      onClick={() => setOpenSearch(true)}
+      className={cn(
+        "flex h-control-web-lg w-full items-center gap-[10px] rounded-md bg-background px-4 text-start shadow-[inset_0_0_0_1px_var(--color-line-strong),0_1px_2px_var(--color-shadow-near),0_8px_24px_var(--color-shadow-far)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--color-ring),0_1px_2px_var(--color-shadow-near),0_8px_24px_var(--color-shadow-far)] dark:bg-surface",
+        className,
+      )}
+    >
+      <svg
+        width="17"
+        height="17"
+        viewBox="0 0 16 16"
         aria-hidden="true"
-        className="absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-lg bg-paper dark:bg-slate"
-      />
-      <button
-        type="button"
-        className="relative inline-flex h-12 w-full items-center gap-3 rounded-lg border border-shadow/60 bg-sheet-light pe-3 ps-4 text-sm text-fd-muted-foreground shadow-lg transition-colors hover:border-shadow dark:border-sheet/20 dark:bg-darkslate dark:hover:border-sheet/40"
-        onClick={() => setOpenSearch(true)}
+        className="shrink-0"
       >
-        <Search
-          aria-hidden="true"
-          className="size-4 shrink-0 text-folder-dark dark:text-folder"
+        <circle
+          cx="7"
+          cy="7"
+          r="5"
+          fill="none"
+          stroke="var(--color-muted-foreground)"
+          strokeWidth="1.6"
         />
-        Search documentation...
-        <div className="ms-auto inline-flex gap-1">
-          {hotKey.map((k, i) => (
-            <kbd
-              // biome-ignore lint/suspicious/noArrayIndexKey: a fixed shortcut, its keys never reorder
-              key={i}
-              className="rounded-[4px] border border-shadow/60 bg-sheet px-1.5 py-0.5 font-mono text-xs text-fd-muted-foreground dark:border-sheet/20 dark:bg-slate"
-            >
-              {k.display}
-            </kbd>
-          ))}
-        </div>
-      </button>
-    </div>
+        <path
+          d="M11 11 L14.5 14.5"
+          stroke="var(--color-muted-foreground)"
+          strokeWidth="1.6"
+        />
+      </svg>
+      <span className="grow truncate text-web-body text-muted-foreground">
+        {label}
+      </span>
+      <kbd className="hidden rounded-sm px-1.5 py-0.5 font-mono text-[11px] leading-4 font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--color-line)] sm:inline">
+        {hotKey.map((k, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed shortcut, its keys never reorder
+          <span key={i}>{k.display}</span>
+        ))}
+      </kbd>
+    </button>
   );
 }

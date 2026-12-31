@@ -6,17 +6,17 @@ description: Learn how to authenticate with the Recommand Peppol API using Basic
 This guide explains how to authenticate with the Recommand Peppol API using our supported methods.
 
 <Callout type="warn" title="Keep your API secret safe">
-  Your API secret is shown only once in the dashboard. Store it securely. If you
+  Your API secret is shown only once in Console. Store it securely. If you
   lose it, generate a new key pair and revoke the old one.
 </Callout>
 
-## Authentication Methods
+## Authentication methods
 
-The Recommand Peppol API supports multiple authentication methods for different use cases.
+The Recommand Peppol API supports multiple authentication methods for different use cases. To let other people connect your app to their teams, see [OAuth for apps](/docs/oauth).
 
-## API Key Authentication
+## API key authentication
 
-### Basic API Keys
+### Basic API keys
 
 Basic API keys use HTTP Basic Authentication. The API key ID is used as the username and the secret as the password.
 
@@ -28,17 +28,20 @@ Authorization: Basic <base64(apiKeyId:secret)>
 
 **Creating a Basic API Key:**
 
-1. Navigate to the API Keys section in the dashboard
-2. Create a new API key with type `basic`
-3. Store the returned `secret` securely (it's only shown once)
+1. In Console, open **API keys** and choose **Create key**
+2. Name the key and keep **Basic auth** as its **Type**
+3. Optionally tick **Let this key expire** and set **Expires after** in hours or days, up to 100 years. Without an expiry, the key works until you delete it
+4. Under **Permissions**, keep the ones the key needs (see [API key permissions](#api-key-permissions))
+5. Under **Companies**, keep **All of them**, or [limit the key to selected companies](#limit-a-key-to-selected-companies), and choose **Create key**
+6. Copy the key ID and the secret and store them securely (the secret is only shown once)
 
-The examples below call the list companies endpoint, because it needs no input of
-its own and shows you real data back. If you only want to know whether your
-credentials work, call the [verify authentication
-endpoint](/reference/authentication/verify-auth) instead: it answers
-`{"success": true}` or 401 and nothing else.
+To check your key, call [Verify Authentication](/reference/authentication/verify-auth).
 
 <include cwd lang="bash">content/samples/verify-credentials.sh</include>
+
+A valid key returns its team, the [permissions it has in that team](/docs/permissions#check-your-access) and the companies it reaches.
+An invalid or expired key returns HTTP 401. The examples below list companies,
+which also requires `exchange.companies.read`.
 
 **Examples**
 
@@ -120,7 +123,7 @@ curl_close($ch);
   </Tab>
 </Tabs>
 
-### JWT API Keys
+### JWT API keys
 
 JWT API keys use Bearer token authentication. The JWT token is provided directly in the Authorization header.
 
@@ -132,7 +135,7 @@ Authorization: Bearer <jwt-token>
 
 **Creating a JWT API Key:**
 
-1. Navigate to the API Keys section in the dashboard
+1. Navigate to the API Keys section in Console
 2. Create a new API key with type `jwt`
 3. Use the returned `jwt` token in your requests
 
@@ -210,25 +213,69 @@ curl_close($ch);
   JWT API keys have expiration dates and must be refreshed when they expire.
 </Callout>
 
-## OAuth2 with JWT Assertion
+## API key permissions
+
+Every API key has its own permissions, so a key can do what the tool using it needs and nothing more. A key for a script that fetches incoming invoices, for example, can read documents without being able to send them, change companies or manage other keys.
+
+- **Choosing permissions**: when you create a key in the API Keys section of Console, open **Permissions** and tick the ones the key needs. All of your own permissions are ticked by default. To change them later, open the key: its details list them under **API key permissions**.
+- **Never more than its creator**: a key can only hold permissions its creator has. If the creator loses a permission, or leaves the team, the key loses it too. A permission the creator gets later isn't added to their existing keys; add it to a key when it needs it.
+- **Only in its own team**: a key's permissions apply in the team it was created in.
+- **For every company, or for some**: a key reaches every company in its team unless you [limit it to selected companies](#limit-a-key-to-selected-companies).
+- **One permission per operation**: each operation on a team's data needs one permission, which the [API reference](/reference) names in its `403` response. Lookups that don't touch a team's data, such as checking whether a participant is on the Peppol network, need none.
+
+Use the [team permissions table](/docs/permissions) to match the names in Console
+to the IDs the API returns. For example, a key with `exchange.documents.read`
+can read the inbox. To mark an invoice as read, it also needs
+`exchange.documents.mark_as_read`.
+
+A request whose key lacks the permission it needs gets a `403`, with `code` set to `insufficient_permission` and the permission in the message. Creating or changing a key with a permission you don't hold, or a key giving a team member a permission it doesn't hold itself, gets the same answer:
+
+```json
+{
+  "success": false,
+  "errors": {
+    "root": ["This operation needs the exchange.documents.send permission."]
+  },
+  "code": "insufficient_permission"
+}
+```
+
+<Callout type="info" title="Existing keys">
+  Keys that existed before permissions were introduced got all of their
+  creator's permissions, so they keep working as before.
+</Callout>
+
+### Limit a key to selected companies
+
+A team with several companies can give a key access to some of them only, for example one key per client of an accounting firm. On the page where you create a key, or on the key's own page, choose **Only the selected ones** under **Companies** and tick the companies.
+
+The limit applies to the permissions about a company and what belongs to one: companies, identifiers, document types, documents, webhooks, notification email addresses and e-reporting. With those permissions, a limited key works as follows:
+
+- **Lists return its own companies only**: [companies](/reference/companies/get-companies), [documents](/reference/documents/get-documents), the [inbox](/reference/documents/get-inbox) and [webhooks](/reference/webhooks/get-webhooks) leave out everything that belongs to another company.
+- **Anything else doesn't exist**: a company, document or webhook outside the selection gets the same `404` as an ID that doesn't exist.
+- **Some requests need the whole team**: a request that isn't about one of the key's companies gets a `403` with `code` set to `outside_resource_scope`. This includes filtering a list on a company outside the selection, creating a company, and creating a webhook without a `companyId`.
+- **New companies aren't included**: a company added to the team later stays out of reach until you add it to the key. A selected company that is deleted is taken off the key.
+
+## OAuth2 with JWT assertion
 
 <Callout type="info" title="Enterprise only">
   OAuth2 with JWT assertion is only available for enterprise customers on
   request. Contact support to enable this feature for your team.
 </Callout>
 
-OAuth2 with JWT assertion allows you to authenticate using a client-signed JWT token. This method is suitable for server-to-server authentication where you control the private key used to sign the assertion.
+OAuth2 with JWT assertion allows you to authenticate using a client-signed JWT token, exchanged for an access token as a JWT bearer authorization grant ([RFC 7523, section 2.1](https://www.rfc-editor.org/rfc/rfc7523#section-2.1)). This method is suitable for server-to-server authentication where you control the private key used to sign the assertion.
 
 **Token Endpoint:**
 
 ```
-POST /api/core/oauth2/token
+POST /api/core/oauth/token
 ```
 
 **Request Parameters:**
 
 - `grant_type`: `urn:ietf:params:oauth:grant-type:jwt-bearer`
 - `assertion`: A JWT token signed with your private key (RS256 algorithm)
+- `resource` (optional): `https://app.recommand.eu/api`
 
 **Request Format:**
 
@@ -242,15 +289,17 @@ Content-Type: application/x-www-form-urlencoded
 
 ```json
 {
-  "success": true,
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "token_type": "Bearer",
+  "access_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6Ii4uLiIsInR5cCI6ImF0K2p3dCJ9...",
   "expires_in": 3600,
-  "id": "key_xxx"
+  "scope": "exchange.companies.read exchange.documents.read exchange.documents.send ...",
+  "teams": [
+    { "id": "team_...", "name": "Acme", "scope": "exchange.companies.read exchange.documents.read exchange.documents.send ..." }
+  ],
+  "token_type": "Bearer"
 }
 ```
 
-Expiration of the access token is controlled by the expiration time of the JWT assertion.
+The access token carries the permissions the user named in the assertion holds as a member of your team, and never a Recommand admin's access. It can't carry the permissions no app can get: managing the team, seeing or managing its API keys, seeing or setting up its integrations, seeing its webhooks, and moving Peppol identifiers between access points. For those, get an API key instead, as described below. The access token expires with the assertion. There is no refresh token: sign a new assertion instead. The token is a JWT whose signature can be checked as described in [OAuth for apps](/docs/oauth#calling-the-api).
 
 **Using the Access Token:**
 
@@ -267,15 +316,15 @@ Authorization: Bearer <access_token>
   - `iss`: Your team ID
   - `sub`: Your team ID
   - `team_id`: Your team ID
-  - `user_id`: Your user ID
-  - `exp`: Expiration time (Unix timestamp)
-  - `aud`: `https://app.recommand.eu/api/core/oauth2/token`
+  - `user_id`: The ID of the team member the token acts for
+  - `exp`: Expiration time (Unix timestamp), at most an hour away; an assertion that lasts longer is refused
+  - `aud`: `https://app.recommand.eu` or `https://app.recommand.eu/api/core/oauth/token`, the authorization server's issuer or its token endpoint ([RFC 7523, section 3](https://www.rfc-editor.org/rfc/rfc7523#section-3), as updated by [RFC 10070, section 4](https://www.rfc-editor.org/rfc/rfc10070#section-4))
 
 **Example:**
 
 ```bash
 # Request access token (OAuth 2.0 JWT Bearer Grant)
-curl -X POST "https://app.recommand.eu/api/core/oauth2/token" \
+curl -X POST "https://app.recommand.eu/api/core/oauth/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   --data-urlencode "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer" \
   --data-urlencode "assertion=eyJhbGciOiJSUzI1NiJ9..."
@@ -289,12 +338,28 @@ curl -H "Authorization: Bearer <access_token>" https://app.recommand.eu/api/v1/c
   creation is disabled for that team.
 </Callout>
 
-### Enabling OAuth2 with JWT Assertion
+### Getting an API key instead
+
+`POST /api/core/oauth2/token` takes the same request, and returns a JWT API key instead of an OAuth access token:
+
+```json
+{
+  "success": true,
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "id": "key_xxx"
+}
+```
+
+The key acts with the permissions of the user named in the assertion, and expires with the assertion. The assertion's `aud` is `https://app.recommand.eu/api/core/oauth2/token`.
+
+### Enabling OAuth2 with JWT assertion
 
 To enable OAuth2 with JWT assertion for your team, contact support and provide the following information.
 Keep in mind this feature is only available for enterprise customers on request.
 
-- **Team ID**: Your team identifier (found in the API Keys section of the dashboard)
+- **Team ID**: Your team identifier (found in the API Keys section of Console)
 - **JWKS (JSON Web Key Set)**: A JSON document containing your public key(s) in JWKS format. The public key(s) will be used to verify the JWT assertions you sign with your corresponding private key(s).
 
 The JWKS should follow the [RFC 7517](https://datatracker.ietf.org/doc/html/rfc7517) specification and contain at least one RSA public key (for RS256 algorithm). The JWKS MUST only contain the public portion of the RSA keys. Example JWKS structure:
@@ -316,7 +381,7 @@ The JWKS should follow the [RFC 7517](https://datatracker.ietf.org/doc/html/rfc7
 
 Once enabled, standard API key creation will be disabled for your team, and you'll be able to use OAuth2 with JWT assertion for authentication.
 
-## Security Best Practices
+## Security best practices
 
 1. Environment variables: Store keys as environment variables or in a secure vault.
 2. Separate keys: Use different keys for development, testing, and production.
@@ -331,10 +396,24 @@ If you receive a 401 Unauthorized response:
 - Verify your API key and secret are correct
 - Check if the key has been revoked
 - Ensure the Base64 encoding is correct
-- For JWT or OAuth2, ensure your token is not expired
+- Ensure your key or token is not expired: JWT keys and OAuth2 tokens always expire, Basic keys only when you set an expiry
 - Make sure the team ID you are using is correct, all API keys are team-specific
 
-## Next Steps
+### Permission errors
+
+If you receive a 403 response with `code` set to `insufficient_permission`, the key is valid but lacks the permission the message names:
+
+- Add the permission to the key in the API Keys section of Console
+- If the permission isn't available to you, ask a team member who manages the team to grant it to you first
+
+If `code` is `outside_resource_scope`, the key holds the permission, but only for [selected companies](#limit-a-key-to-selected-companies), and the request needs more than those:
+
+- Name one of the key's companies in the request, for example in `companyId`
+- Add the company to the key in the API Keys section of Console, or choose **All of them** under **Companies**
+
+A `404` for a company, document or webhook that exists can mean the same: the key isn't allowed to reach that company.
+
+## Next steps
 
 <Cards>
   <Card href="/docs/ubl-format-guide" title="UBL Format Guide">

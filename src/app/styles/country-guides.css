@@ -1,0 +1,48 @@
+/* Styles for the country guide pages. Imported by the root layout. */
+
+/* A guide is a chain of fragments; each one is a numbered step whose first
+   heading carries the step number, matching the step list beside it. */
+.guide-steps {
+  counter-reset: guide-step;
+}
+
+.guide-step {
+  counter-increment: guide-step;
+  padding-top: 40px;
+}
+
+.guide-step:first-child {
+  padding-top: 8px;
+}
+
+.guide-step > :is(h2, h3):first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+  font-size: var(--text-web-h3);
+  line-height: var(--text-web-h3--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  scroll-margin-top: calc(var(--spacing-topbar-web) + 24px);
+}
+
+.guide-step > :is(h2, h3):first-child::before {
+  content: counter(guide-step, decimal-leading-zero);
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding-inline: 6px;
+  border-radius: var(--radius-sm);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}

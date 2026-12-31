@@ -1,0 +1,20 @@
+---
+title: Generate ZUGFeRD invoices and choose a format per delivery channel
+description: Download a ZUGFeRD or Factur-X PDF, or send an XRechnung over Peppol and email a ZUGFeRD copy in one request.
+date: 2026-12-16
+---
+
+Recommand already supported [Factur-X for French e-invoicing over Peppol](/changelog/2026-08-28-france-regulated-invoicing). You can now also generate ZUGFeRD and Factur-X EN 16931 PDFs for download or email, and choose a different document format for each delivery channel.
+
+### What changed
+
+- **ZUGFeRD and Factur-X PDFs.** Recommand embeds the invoice or credit note XML in a PDF that your buyer can read and their accounting software can import. You can supply your own PDF layout or let Recommand render one.
+- **Document profiles.** You can now request a format by name. For example, set `documentProfile` to `"de-xrechnung-3-ubl"` to send an XRechnung over Peppol. Leave it out to let Recommand choose a format the recipient accepts.
+- **Different formats for Peppol and email.** In the same request, set `email.documentProfile` to `"factur-x-en16931"` and `email.when` to `"always"` to email a ZUGFeRD copy. Omit `email.when` to keep email as a fallback.
+- **Download without sending.** The [Generate Document endpoint](/reference/sending/generate) can now return the PDF itself. Set `documentProfile` to `"factur-x-en16931"` and request `Accept: application/pdf`. The default JSON response includes the PDF in `file.content` as base64 and the embedded XML in `xml`.
+
+### What you need to do
+
+Nothing if you want to keep your current formats. You can continue using `doctypeId`. If you switch to `documentProfile`, leave out `doctypeId`.
+
+See how to [download or email a ZUGFeRD invoice](/getting-started/germany/platform/sending#download-or-email-a-zugferd-pdf) or [choose a different format for the email attachment](/docs/email-delivery-and-notifications#choose-the-attachment-format).

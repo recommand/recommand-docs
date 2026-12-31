@@ -1,424 +1,77 @@
 ---
-title: Getting Started
-description: Set up and start using the Recommand Peppol API for e-invoicing. Covers authentication, sending invoices, receiving documents, verifying recipients, and webhook configuration.
+title: Introduction
+description: Recommand sends and receives business documents for you, over Peppol and by email. You send JSON or UBL from your own system, and Recommand validates it, finds the right channel and delivers it.
 ---
 
-Welcome to Recommand's Peppol API documentation. This guide will help you set up and start using our API for Peppol document exchange.
-
-<Callout type="info" title="Looking for a guide for your country?">
-  What onboarding looks like depends on where your companies are registered.
-  Answer three questions (one company or many, which country, which direction)
-  and get only the steps that apply: [country-specific getting started
-  guides](/getting-started) for [Belgium](/getting-started/belgium),
-  [France](/getting-started/france), [Germany](/getting-started/germany), the
-  [Netherlands](/getting-started/netherlands), [Norway](/getting-started/norway)
-  and [every other supported country](/getting-started/other).
-</Callout>
-
-## Overview
-
-Recommand's Peppol API provides a simple and effective way to integrate Peppol document exchange into your existing systems. The API supports document creation, sending, receiving, and management through simple REST endpoints.
-
-## Prerequisites
-
-Before you begin, ensure you have:
-
-- A Recommand account (sign up at [app.recommand.eu/signup](https://app.recommand.eu/signup))
-- Your API key and secret, available from [your dashboard](https://app.recommand.eu/api-keys)
-- A development environment capable of making HTTP requests
-
-## Playground Environment
-
-The Playground is a safe, isolated test environment. Playground teams look and behave like production teams, but they do not send documents over the real Peppol network. You can create as many playground teams as you like.
-
-Key characteristics:
-
-- No real Peppol delivery: sending is simulated
-- Email only reaches members of the playground team: an email to any other address is simulated, also on the Test Network
-- Data isolation: documents and companies stay within the playground team
-- No billing/subscription checks and no SMP registrations
-- Webhooks work the same, triggered by simulated inbound delivery
-
-Optionally, you can connect a playground to the **Peppol Test Network** for end-to-end testing with real Peppol participants. Test Network playgrounds use dedicated AP/SMP endpoints and register companies against the test infrastructure, while remaining fully separated from production.
-
-<div className='fd-steps [&_h3]:fd-step'>
-
-### Create a playground team
-
-- Dashboard: create a new team and choose Playground
-- API:
-
-<Tabs items={['cURL', 'Node.js']} groupId="language" persist>
-  <Tab value="cURL">
-
-```bash
-curl -X POST https://app.recommand.eu/api/v1/playgrounds \
-  -u key_xxx:secret_xxx \
-  -H "Content-Type: application/json" \
-  -d '{"name":"My Playground"}'
-```
-
-  </Tab>
-  <Tab value="Node.js">
-
-```javascript
-const res = await fetch("https://app.recommand.eu/api/v1/playgrounds", {
-  method: "POST",
-  headers: {
-    Authorization:
-      "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ name: "My Playground" }),
-});
-const body = await res.json();
-// body.success === true, body.playground.isPlayground === true
-```
-
-  </Tab>
-</Tabs>
-
-### Using a playground
-
-- Use the same endpoints as production; just ensure your `{teamId}`/`{companyId}` belong to the playground team
-- Configure webhooks on the playground team to receive simulated inbound events (e.g. `document.received`)
-
-A playground that is **not** connected to the Peppol Test Network looks recipients up the way production does, and only leaves out the delivery. Sending, [verify recipient](/reference/recipients/verify-recipient) and [verify document support](/reference/recipients/verify-document-support) look a recipient up in the same place:
-
-| Recipient | Looked up in | Delivery |
-| --- | --- | --- |
-| A company in the same playground team, set up to receive | That company's [document types](/reference/company-document-types/create-company-document-type) | Simulated: the company receives the document |
-| Any other address | The production Peppol network | None: nothing leaves the playground |
-
-A send succeeds when the recipient is registered for the document type and process, as in production. Otherwise it fails with the same delivery failure category production would give: `document_not_supported` for a recipient that does not receive the document type, `recipient_not_found` for an address that is not on Peppol. A company in your playground starts with the default document types for its country; add others, such as self-billing invoices, to receive them.
-
-To test Peppol send failure handling, send to one of these recipient addresses:
-
-- `404:404` - always fails, simulating a Peppol address that does not exist
-- `0208:1234567894` - same behavior, but using a valid Peppol address
-
-A failed Peppol delivery makes the send endpoint return **422** unless email delivery is configured as a fallback.
-
-These addresses only apply when delivery is simulated. Test Network playgrounds send over the real Peppol test infrastructure instead.
-
-### Check if a team is a playground
-
-<Tabs items={['cURL', 'Node.js']} groupId="language" persist>
-  <Tab value="cURL">
-
-```bash
-curl -X GET https://app.recommand.eu/api/v1/playgrounds/current \
-  -u key_xxx:secret_xxx
-```
-
-  </Tab>
-  <Tab value="Node.js">
-
-```javascript
-const res = await fetch("https://app.recommand.eu/api/v1/playgrounds/current", {
-  headers: {
-    Authorization:
-      "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
-  },
-});
-if (res.status === 404) {
-  // Not a playground team
-} else {
-  const { playground } = await res.json();
-  console.log("isPlayground:", playground.isPlayground);
-}
-```
-
-  </Tab>
-</Tabs>
-
-</div>
-
-## Authentication
-
-All API requests must be authenticated using Basic Authentication, JWT bearer authentication, or OAuth2. More information on the authentication methods can be found in the [authentication guide](/docs/authentication).
-
-Below is an example of how to use Basic Authentication:
-
-```bash
-# Your API key as username, API secret as password
-curl -X GET https://app.recommand.eu/api/v1/companies \
-  -u key_xxx:secret_xxx
-```
-
-```javascript
-// Node.js example
-const response = await fetch("https://app.recommand.eu/api/v1/companies", {
-  headers: {
-    Authorization:
-      "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
-  },
-});
-```
-
-## Core Concepts
-
-### Companies
-
-Companies represent businesses that can send or receive Peppol documents. Each company must be [registered](/docs/managing-companies) and [verified](/docs/company-verification) before it can participate in document exchange:
-
-```javascript
-const response = await fetch("https://app.recommand.eu/api/v1/companies", {
-  method: "POST",
-  headers: {
-    Authorization:
-      "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    name: "ACME Corporation",
-    address: "123 Main Street",
-    postalCode: "1000",
-    city: "Brussels",
-    country: "BE",
-    enterpriseNumber: "0123456848",
-    vatNumber: "BE0123456848",
-  }),
-});
-```
-
-### Sending Invoices
-
-The primary function is sending Peppol-compliant invoices using the [send document endpoint](/reference/sending/send-document).
-
-A few things to note:
-
-- Remember to replace `{companyId}` with the correct company ID of the sender
-- Use your own API credentials, as explained above
-- The `recipient` field is the Peppol address of the recipient. In the example below, it's `0208:987654321`, where `0208` is the Belgian [Peppol Electronic Address Scheme](https://docs.peppol.eu/poacc/billing/3.0/codelist/eas/) and `987654321` is the recipient's enterprise number.
-- If you want to send a test invoice, you can simply register a new company and use it as both the sender and recipient.
-
-```javascript
-const response = await fetch(
-  "https://app.recommand.eu/api/v1/{companyId}/send",
-  {
-    method: "POST",
-    headers: {
-      Authorization:
-        "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      recipient: "0208:987654321", // Peppol address of recipient
-      documentType: "invoice",
-      document: {
-        invoiceNumber: "INV-2025-001",
-        issueDate: "2024-05-15",
-        dueDate: "2024-06-15",
-        buyer: {
-          vatNumber: "BE0987654394",
-          name: "Customer Company",
-          street: "Customer Street 1",
-          city: "Antwerp",
-          postalZone: "2000",
-          country: "BE",
-        },
-        paymentMeans: [
-          {
-            iban: "BE68539007547034",
-          },
-        ],
-        lines: [
-          {
-            name: "Consulting Services",
-            netPriceAmount: "100.00",
-            vat: {
-              percentage: "21.00",
-            },
-          },
-        ],
-      },
-    }),
-  }
-);
-```
-
-You can also easily test the API with our [interactive API docs](/reference).
-
-### Verifying Recipients
-
-Before sending documents, you can verify if the recipient is registered in the Peppol network using the [verify endpoint](/reference/recipients/verify-recipient).
-This will be done automatically as well when you send a document.
-
-```javascript
-const response = await fetch("https://app.recommand.eu/api/v1/verify", {
-  method: "POST",
-  headers: {
-    Authorization:
-      "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    peppolAddress: "0208:987654321",
-  }),
-});
-
-console.log(await response.json());
-```
-
-For valid recipients, you should get a response like this:
-
-```json
-{
-  "success": true,
-  "isValid": true,
-  "smpUrl": "http://B-c6451d3d5bd755bb0c2576c41fea37fb.iso6523-actorid-upis.edelivery.tech.ec.europa.eu/iso6523-actorid-upis::0208%3A1012081766"
-}
-```
-
-### Receiving Documents
-
-When a business partner sends you a document through Peppol, Recommand automatically receives, validates, and stores it. You can consume incoming documents using webhooks (real-time push) or by polling the inbox:
-
-```javascript
-// Poll the inbox for unread documents
-const response = await fetch("https://app.recommand.eu/api/v1/inbox", {
-  headers: {
-    Authorization:
-      "Basic " + Buffer.from("key_xxx:secret_xxx").toString("base64"),
-  },
-});
-```
-
-After processing a document in your system, mark it as read using the [mark as read endpoint](/reference/documents/mark-as-read) so it no longer appears in the inbox.
-
-For the full guide on webhooks, polling, fetching document details, and processing incoming documents, see the [Receiving Documents](/docs/receiving-documents) guide.
-
-## Error Handling
-
-The API returns structured error responses:
-
-```json
-{
-  "success": false,
-  "errors": {
-    "document.buyer.name": ["document.buyer.name: Required"]
-  },
-  "invalidInputDetails": [
-    { "path": "document.buyer.name", "message": "Required" }
-  ]
-}
-```
-
-Before processing results, always check the HTTP status code or the `success` property.
-
-The keys of `errors` are full paths from the root of the request body, so a
-field inside the document you are sending reads as `document.buyer.name` rather
-than `buyer.name`. Each value is a list of messages that already name the path,
-which makes them safe to show to a user as they are. `errors` is what you
-display; `invalidInputDetails` is the same information as a structured list you
-can walk in code. An unknown or missing `documentType` is reported under
-`documentType` with the accepted values. A field that accepts more than one
-shape and got a value that fits none of them has an entry in
-`invalidInputDetails` with a `unionErrors` array holding the errors each shape
-reported.
-
-## Complete Invoice Example
-
-Here's a complete invoice example with all supported fields. You can view it in more detail in our [interactive API docs](/reference/sending/send-document).
-
-```javascript
-const invoice = {
-  invoiceNumber: "INV-2025-001",
-  issueDate: "2024-05-15",
-  dueDate: "2024-06-15",
-  note: "Thank you for your business",
-  buyerReference: "PO-2024-001",
-
-  seller: {
-    vatNumber: "BE0123456848",
-    name: "Your Company",
-    street: "Your Street 1",
-    city: "Brussels",
-    postalZone: "1000",
-    country: "BE",
-  },
-
-  buyer: {
-    vatNumber: "BE0987654394",
-    name: "Customer Company",
-    street: "Customer Street 1",
-    city: "Antwerp",
-    postalZone: "2000",
-    country: "BE",
-  },
-
-  paymentMeans: [
-    {
-      paymentMethod: "credit_transfer",
-      reference: "INV-2025-001",
-      iban: "BE68539007547034",
-    },
-  ],
-
-  paymentTerms: {
-    note: "Net 30",
-  },
-
-  lines: [
-    {
-      name: "Consulting Services",
-      description: "Professional consulting services",
-      sellersId: "CS-001",
-      quantity: "10.00",
-      unitCode: "HUR", // Hours
-      netPriceAmount: "100.00",
-      netAmount: "1000.00",
-      vat: {
-        category: "S",
-        percentage: "21.00",
-      },
-    },
-  ],
-
-  attachments: [
-    {
-      id: "ATT-001",
-      mimeCode: "application/pdf",
-      filename: "contract.pdf",
-      embeddedDocument: "base64encodeddocument...",
-    },
-  ],
-};
-```
-
-## Next Steps
+## How it works
+
+You talk to one API. Recommand does the work between your system and your customers and suppliers, in both directions.
+
+<HowItWorks />
+
+When you send, Recommand builds the UBL document from your JSON (or takes your own UBL), validates it against the Peppol and EN 16931 rules, looks the recipient up on the Peppol network and delivers it. When the recipient is not on Peppol, you can have the same request deliver the document by email.
+
+When a business partner sends your company a document over Peppol, Recommand receives, validates and stores it. Your system picks it up through a [webhook](/docs/working-with-webhooks) the moment it arrives, or by polling the [inbox](/docs/receiving-documents).
+
+## Core concepts
+
+<Concepts>
+  <Concept term="Team">
+    Your account: its members, API keys, billing and webhooks. Most integrations need one team.
+  </Concept>
+  <Concept term="Company">
+    A business that sends or receives documents. It is [verified](/docs/company-verification) before it can take part in document exchange. If you build software for other businesses, you add a company for each customer. See [managing companies](/docs/managing-companies).
+  </Concept>
+  <Concept term="Peppol address">
+    How a company is found on Peppol: a scheme for the kind of number, then the number itself. In `0208:0477889997`, `0208` is the scheme for Belgian enterprise numbers.
+  </Concept>
+  <Concept term="Document">
+    An invoice, a credit note, their self-billing variants or another supported type. Send it as JSON and Recommand builds the UBL, or send your own UBL.
+  </Concept>
+  <Concept term="Channel">
+    Peppol when the recipient is registered there. Email when you ask for it: always, or only when Peppol delivery fails. The response tells you which channels were used.
+  </Concept>
+  <Concept term="Playground">
+    A team that works like production but delivers nothing. Use it to build and test, and create as many as you like. See [playground](/docs/playground).
+  </Concept>
+</Concepts>
+
+## Ways to connect
+
+Everything runs on the same API. Pick the way that fits how you work, and mix them as you like.
 
 <Cards>
-  <Card href="/getting-started" title="Country-Specific Getting Started">
-    Tailored setup steps for Belgium, France, Germany, the Netherlands, Norway and beyond.
+  <Card href="/reference" title="REST API" cta="API reference →">
+    JSON over HTTPS, authenticated with an API key, a JWT or OAuth2.
   </Card>
-  <Card href="/docs/authentication" title="Authentication">
-    Set up and test HTTP Basic authentication.
+  <Card href="https://app.recommand.eu" title="Console" cta="Open Console →">
+    Manage companies, API keys and webhooks, and send or read documents without writing code.
   </Card>
-  <Card href="/docs/managing-companies" title="Managing Companies">
-    Create and manage company profiles.
+  <Card href="/integrations" title="Integrations" cta="Integrations →">
+    Connect accounting and ERP software such as Exact Online, Yuki and Microsoft Business Central.
   </Card>
-  <Card href="/docs/company-verification" title="Company Verification">
-    Verify a company before it can send or receive documents.
-  </Card>
-  <Card href="/docs/sending-invoices" title="Sending Invoices">
-    Create and send your first invoice.
-  </Card>
-  <Card href="/docs/receiving-documents" title="Receiving Documents">
-    Process incoming documents using webhooks or polling.
-  </Card>
-  <Card href="/docs/ubl-format-guide" title="UBL Format Guide">
-    Understand UBL structure and fields.
-  </Card>
-  <Card href="/reference" title="Complete API Reference">
-    Explore all endpoints and models.
+  <Card href="/getting-started" title="Country guides" cta="Choose your situation →">
+    The steps to go live for your country, your number of companies and the way your documents flow.
   </Card>
 </Cards>
 
+<ComingSoon>TypeScript SDK and CLI</ComingSoon>
+
+## Next steps
+
+<NextSteps>
+  <NextStep primary href="/docs/quickstart" eyebrow="1 · Try it" title="Quickstart" cta="Start →">
+    Send a test invoice from a playground team in a few minutes.
+  </NextStep>
+  <NextStep href="/getting-started" eyebrow="2 · Go live" title="Go live in your country" cta="Choose your situation →">
+    Answer three questions and get only the steps that apply to you.
+  </NextStep>
+</NextSteps>
+
 ## Support
 
-If you encounter any issues or have questions, our support team is here to help:
+If you run into a problem or have a question, we are happy to help:
 
 - Email: support@recommand.eu
-- GitHub Issues: [github.com/recommand/recommand-peppol/issues](https://github.com/recommand/recommand-peppol/issues)
+- GitHub issues: [github.com/recommand/recommand-peppol/issues](https://github.com/recommand/recommand-peppol/issues)
+- Common problems and their fixes: [troubleshooting](/docs/troubleshooting-guide)

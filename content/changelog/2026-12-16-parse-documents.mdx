@@ -1,0 +1,20 @@
+---
+title: Convert XML and hybrid PDF invoices to JSON
+description: Upload an invoice or credit note in UBL, CII, ZUGFeRD or Factur-X format and get structured JSON data and validation results in return.
+date: 2026-12-16
+---
+
+If some suppliers send invoices over Peppol and others send them by email, your software can now use the same fields for both. Take the attachment from the email and upload it to [Parse Document](/reference/documents/parse). You can read the invoice number, line items and totals just as you would for an invoice in your Recommand inbox.
+
+### What changed
+
+- **One file per request.** Send the file to `POST /api/v1/{companyId}/parse` as a multipart upload under `file`. You can upload UBL or CII XML directly. For a ZUGFeRD or Factur-X EN 16931 PDF, Recommand reads the XML inside the PDF.
+- **The document and its format.** The response gives you the invoice or credit note in `document`. Use `documentType` to tell which one you received, `format` to identify the file type and `documentProfile` to see which standard Recommand recognised.
+- **A separate validation result.** HTTP 200 means Recommand could read the file. The XML can still fail validation, for example if the line amounts don't add up to the total. Check `validation.result` before importing the document and use `validation.errors` to see which rules it failed.
+- **No inbox item.** Recommand doesn't store the file or the parsed document, send it on or trigger a webhook. Keep the original file in your own system.
+
+### What you need to do
+
+Nothing changes for documents you receive over Peppol. To import an email attachment, use a key with the **Generate documents** permission (`exchange.documents.generate`). If your key can already generate documents, it has the permission it needs.
+
+[Try the upload example and see how to handle the response](/docs/parsing-documents). If a supplier sends a scan or a PDF without embedded invoice XML, ask them for the original XML or a PDF that includes it.

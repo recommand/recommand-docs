@@ -112,48 +112,44 @@ export function PageActions({ markdownUrl }: CommonProps) {
     ] as const;
   }, [markdownUrl]);
 
-  // Outline buttons in the brand pattern: hairline darkslate borders that
-  // deepen on hover, quiet paper hover fill (no full accent fills on light
-  // surfaces). Written out instead of buttonVariants to avoid its accent
-  // hover styles.
+  // Quiet outline buttons from the docs components sheet: a hairline inset
+  // ring on the page ground, a soft fill on hover.
   const buttonClassName =
-    "inline-flex items-center justify-center border px-2 py-1.5 text-xs font-medium transition-colors duration-100 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring " +
-    "border-darkslate/20 bg-transparent hover:border-darkslate/40 hover:bg-paper/60 dark:border-sheet/20 dark:hover:border-sheet/40 dark:hover:bg-sheet/10";
+    "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] leading-5 font-medium text-body shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5";
 
   return (
-    <div className="inline-flex items-stretch rounded-lg shadow-xs">
+    <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
         disabled={isLoading}
         onClick={copyToClipboard}
-        className={`${buttonClassName} gap-2 rounded-l-lg`}
+        className={buttonClassName}
       >
-        {checked ? (
-          <Check className="size-4 text-folder-dark dark:text-folder" />
-        ) : (
-          <Copy className="size-4" />
-        )}
-        <span>{checked ? "Copied" : "Copy page"}</span>
+        {checked ? <Check className="text-success" /> : <Copy />}
+        <span>{checked ? "Copied" : "Copy as Markdown"}</span>
       </button>
       <Popover>
         <PopoverTrigger
-          className={`${buttonClassName} -ms-px rounded-r-lg px-2 data-[state=open]:border-darkslate/40 data-[state=open]:bg-folder/20 dark:data-[state=open]:border-sheet/40`}
+          className={`${buttonClassName} data-[state=open]:bg-hover data-[state=open]:text-ink`}
         >
-          <span className="sr-only">More page actions</span>
-          <ChevronDown className="size-3.5 text-fd-muted-foreground" />
+          <span>Ask your AI assistant</span>
+          <ChevronDown />
         </PopoverTrigger>
-        <PopoverContent className="flex flex-col p-1 min-w-[220px] border-darkslate/10 dark:border-sheet/15">
+        <PopoverContent
+          align="end"
+          className="flex min-w-[220px] flex-col rounded-md border-line bg-popover p-1 shadow-lg"
+        >
           {items.map((item) => (
             <a
               key={item.href}
               href={item.href}
               rel="noreferrer noopener"
               target="_blank"
-              className="text-sm p-2 rounded-lg inline-flex items-center gap-2 hover:bg-folder/15 [&_svg]:size-4 w-full text-left"
+              className="inline-flex w-full items-center gap-2 rounded-sm p-2 text-left text-[13px] leading-5 text-body hover:bg-hover hover:text-ink [&_svg]:size-4"
             >
               {item.icon}
               {item.title}
-              <ExternalLinkIcon className="text-fd-muted-foreground size-3.5 ms-auto" />
+              <ExternalLinkIcon className="ms-auto size-3.5 text-muted-foreground" />
             </a>
           ))}
         </PopoverContent>
