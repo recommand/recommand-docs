@@ -12,11 +12,9 @@ Custom templates work for invoices, credit notes, self-billing invoices and self
 The quickest way to a template of your own is to change ours. Copy [the built-in template](#the-built-in-template) at the bottom of this page, save it as `invoice-template.html`, and add your logo above the title:
 
 ```html
-<div class="px-8 pt-8 pb-4 border-b border-slate-200">
-  <img alt="Your company" class="h-12 mb-4" src="data:image/png;base64,iVBORw0KGgo..." />
-  <p class="text-xs font-semibold tracking-wide uppercase text-slate-500">
-    {{documentTypeLabel}}
-  </p>
+<div class="flex-1 min-w-[min(100%,16rem)]">
+  <img alt="Your company" class="h-12 mb-6" src="data:image/png;base64,iVBORw0KGgo..." />
+  <h1 class="text-[30px] font-bold leading-[1.1] tracking-tight">{{documentTypeLabel}}</h1>
 ```
 
 The logo has to be part of the template, as a `data:` URL. On macOS and Linux, this prints your logo as base64, ready to paste after `base64,`:
@@ -105,7 +103,7 @@ A template is an HTML page with [Mustache](https://mustache.github.io/mustache.5
 
 **Style** the page with [Tailwind CSS 3](https://v3.tailwindcss.com) classes, as the built-in template does, or with your own CSS in a `<style>` tag or `style` attributes. Only the classes you use are included. Tailwind's base styles always apply, so headings and lists look like plain text until you style them.
 
-**Pages** have no margins unless you set them, with `@page { margin: 20mm; }` in a `<style>` tag. Keep a block in one piece with the class `break-inside-avoid`, and start a new page with `break-before-page`.
+**Pages** have no margins unless you set them, with `@page { margin: 20mm; }` in a `<style>` tag. The built-in template also numbers its pages there. Keep a block in one piece with the class `break-inside-avoid`, and start a new page with `break-before-page`.
 
 **Images and fonts** have to be embedded in the template as `data:` URLs, since nothing is loaded from the internet while the PDF is made:
 

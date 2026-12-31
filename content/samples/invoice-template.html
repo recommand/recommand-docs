@@ -4,292 +4,274 @@
     <meta charset="utf-8" />
     <title>{{documentTypeLabel}} {{#documentNumber}}{{documentNumber}}{{/documentNumber}}</title>
     <style>
-      body { margin: 0; padding: 0; }
+      @page {
+        margin: 16mm 16mm 18mm;
+        @bottom-right {
+          content: counter(page) " / " counter(pages);
+          font: 8pt Arial, "Liberation Sans", sans-serif;
+          color: #525252;
+        }
+      }
+      @media screen {
+        html { box-sizing: border-box; max-width: 210mm; margin: 0 auto; padding: min(16mm, 6vw); background: #fff; }
+      }
+      body { margin: 0; font-family: Arial, "Liberation Sans", sans-serif; }
     </style>
   </head>
-  <body class="bg-slate-100 text-slate-900">
-    <div class="max-w-3xl mx-auto my-8 bg-white shadow-sm rounded-lg overflow-hidden">
-      <div class="px-8 pt-8 pb-4 border-b border-slate-200">
-        <p class="text-xs font-semibold tracking-wide uppercase text-slate-500">
-          {{documentTypeLabel}}
-        </p>
-        <h1 class="mt-1 text-2xl font-semibold tracking-tight break-words">
-          {{#documentNumber}}{{documentNumber}}{{/documentNumber}}{{^documentNumber}}{{documentId}}{{/documentNumber}}
-        </h1>
-        <p class="mt-2 text-xs text-slate-500 space-x-2">
-          <span>{{labels.issueDate}} <span class="text-slate-700">{{issueDate}}</span></span>
-          {{#dueDate}}
-            <span>&bull;</span>
-            <span>{{labels.dueDate}} <span class="text-slate-700">{{dueDate}}</span></span>
-          {{/dueDate}}
-          {{#billingPeriod}}
-            <span>&bull;</span>
-            <span>{{labels.period}} <span class="text-slate-700">{{billingPeriod}}</span></span>
-          {{/billingPeriod}}
-        </p>
+  <body class="text-[12.5px] leading-normal text-neutral-900 tabular-nums">
+    <header class="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 pb-6 border-b-2 border-neutral-900">
+      <div class="flex-1 min-w-[min(100%,16rem)]">
+        <h1 class="text-[30px] font-bold leading-[1.1] tracking-tight">{{documentTypeLabel}}</h1>
+        <p class="mt-2 text-[15px] leading-tight text-neutral-600 break-words">{{#documentNumber}}{{documentNumber}}{{/documentNumber}}{{^documentNumber}}{{documentId}}{{/documentNumber}}</p>
       </div>
+      <dl class="grid grid-cols-[auto_auto] gap-x-6 gap-y-1">
+        <dt class="text-neutral-600">{{labels.issueDate}}</dt>
+        <dd class="text-right">{{issueDate}}</dd>
+        {{#dueDate}}
+          <dt class="text-neutral-600">{{labels.dueDate}}</dt>
+          <dd class="text-right">{{dueDate}}</dd>
+        {{/dueDate}}
+        {{#billingPeriod}}
+          <dt class="text-neutral-600">{{labels.period}}</dt>
+          <dd class="text-right">{{billingPeriod}}</dd>
+        {{/billingPeriod}}
+      </dl>
+    </header>
 
-      {{#hasReferences}}
-        <div class="px-8 py-4 grid grid-cols-3 gap-x-8 gap-y-3 border-b border-slate-200 text-sm">
-          {{#invoiceReferences}}
-            <div>
-              <p class="text-xs text-slate-500">{{labels.invoiceReferences}}</p>
-              <p class="text-slate-700 break-words">{{invoiceReferences}}</p>
-            </div>
-          {{/invoiceReferences}}
-          {{#buyerReference}}
-            <div>
-              <p class="text-xs text-slate-500">{{labels.buyerReference}}</p>
-              <p class="text-slate-700 break-words">{{buyerReference}}</p>
-            </div>
-          {{/buyerReference}}
-          {{#purchaseOrderReference}}
-            <div>
-              <p class="text-xs text-slate-500">{{labels.purchaseOrderReference}}</p>
-              <p class="text-slate-700 break-words">{{purchaseOrderReference}}</p>
-            </div>
-          {{/purchaseOrderReference}}
-          {{#salesOrderReference}}
-            <div>
-              <p class="text-xs text-slate-500">{{labels.salesOrderReference}}</p>
-              <p class="text-slate-700 break-words">{{salesOrderReference}}</p>
-            </div>
-          {{/salesOrderReference}}
-          {{#contractReference}}
-            <div>
-              <p class="text-xs text-slate-500">{{labels.contractReference}}</p>
-              <p class="text-slate-700 break-words">{{contractReference}}</p>
-            </div>
-          {{/contractReference}}
-          {{#despatchReference}}
-            <div>
-              <p class="text-xs text-slate-500">{{labels.despatchReference}}</p>
-              <p class="text-slate-700 break-words">{{despatchReference}}</p>
-            </div>
-          {{/despatchReference}}
-        </div>
-      {{/hasReferences}}
-
-      {{#note}}
-        <div class="px-8 py-4 border-b border-slate-200">
-          <p class="text-sm text-slate-700 whitespace-pre-wrap">{{note}}</p>
-        </div>
-      {{/note}}
-
-      <div class="px-8 py-6 grid grid-cols-2 gap-8 border-b border-slate-200 text-sm">
-        <div>
-          <p class="text-xs font-semibold tracking-wide uppercase text-slate-500 mb-1">{{labels.seller}}</p>
-          {{#seller}}
-            <p class="font-medium">{{name}}</p>
-            {{#street}}<p class="text-slate-600">{{street}}</p>{{/street}}
-            {{#street2}}<p class="text-slate-600">{{street2}}</p>{{/street2}}
-            <p class="text-slate-600">{{postalZone}} {{city}}</p>
-            <p class="text-slate-600">{{country}}</p>
-            {{#enterpriseNumber}}<p class="mt-1 text-xs text-slate-500">{{labels.enterpriseNumber}} <span class="text-slate-700">{{enterpriseNumber}}</span></p>{{/enterpriseNumber}}
-            {{#vatNumber}}<p class="mt-1 text-xs text-slate-500">{{labels.vatNumber}} <span class="text-slate-700">{{vatNumber}}</span></p>{{/vatNumber}}
-            {{#taxRegistrationId}}<p class="mt-1 text-xs text-slate-500">{{taxRegistrationId}}</p>{{/taxRegistrationId}}
-            {{#email}}<p class="mt-1 text-xs text-slate-500">{{email}}</p>{{/email}}
-            {{#phone}}<p class="mt-1 text-xs text-slate-500">{{phone}}</p>{{/phone}}
-          {{/seller}}
-          {{^seller}}
-            <p class="text-slate-500">-</p>
-          {{/seller}}
-        </div>
-        <div>
-          <p class="text-xs font-semibold tracking-wide uppercase text-slate-500 mb-1">{{labels.buyer}}</p>
-          {{#buyer}}
-            <p class="font-medium">{{name}}</p>
-            {{#street}}<p class="text-slate-600">{{street}}</p>{{/street}}
-            {{#street2}}<p class="text-slate-600">{{street2}}</p>{{/street2}}
-            <p class="text-slate-600">{{postalZone}} {{city}}</p>
-            <p class="text-slate-600">{{country}}</p>
-            {{#enterpriseNumber}}<p class="mt-1 text-xs text-slate-500">{{labels.enterpriseNumber}} <span class="text-slate-700">{{enterpriseNumber}}</span></p>{{/enterpriseNumber}}
-            {{#vatNumber}}<p class="mt-1 text-xs text-slate-500">{{labels.vatNumber}} <span class="text-slate-700">{{vatNumber}}</span></p>{{/vatNumber}}
-            {{#email}}<p class="mt-1 text-xs text-slate-500">{{email}}</p>{{/email}}
-            {{#phone}}<p class="mt-1 text-xs text-slate-500">{{phone}}</p>{{/phone}}
-          {{/buyer}}
-          {{^buyer}}
-            <p class="text-slate-500">-</p>
-          {{/buyer}}
-        </div>
+    <section class="grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-x-8 gap-y-6 py-6">
+      <div>
+        <p class="text-[11px] text-neutral-600">{{labels.seller}}</p>
+        {{#seller}}
+          <p class="mb-0.5 text-[15px] font-bold leading-snug break-words">{{name}}</p>
+          {{#street}}<p>{{street}}</p>{{/street}}
+          {{#street2}}<p>{{street2}}</p>{{/street2}}
+          <p>{{postalZone}} {{city}}</p>
+          <p>{{country}}</p>
+          <div class="mt-1.5 break-words">
+            {{#enterpriseNumber}}<p class="text-[11px] text-neutral-600">{{labels.enterpriseNumber}} {{enterpriseNumber}}</p>{{/enterpriseNumber}}
+            {{#vatNumber}}<p class="text-[11px] text-neutral-600">{{labels.vatNumber}} {{vatNumber}}</p>{{/vatNumber}}
+            {{#taxRegistrationId}}<p class="text-[11px] text-neutral-600">{{taxRegistrationId}}</p>{{/taxRegistrationId}}
+            {{#email}}<p class="text-[11px] text-neutral-600">{{email}}</p>{{/email}}
+            {{#phone}}<p class="text-[11px] text-neutral-600">{{phone}}</p>{{/phone}}
+          </div>
+        {{/seller}}
+        {{^seller}}<p>-</p>{{/seller}}
       </div>
-
+      <div>
+        <p class="text-[11px] text-neutral-600">{{labels.buyer}}</p>
+        {{#buyer}}
+          <p class="mb-0.5 text-[15px] font-bold leading-snug break-words">{{name}}</p>
+          {{#street}}<p>{{street}}</p>{{/street}}
+          {{#street2}}<p>{{street2}}</p>{{/street2}}
+          <p>{{postalZone}} {{city}}</p>
+          <p>{{country}}</p>
+          <div class="mt-1.5 break-words">
+            {{#enterpriseNumber}}<p class="text-[11px] text-neutral-600">{{labels.enterpriseNumber}} {{enterpriseNumber}}</p>{{/enterpriseNumber}}
+            {{#vatNumber}}<p class="text-[11px] text-neutral-600">{{labels.vatNumber}} {{vatNumber}}</p>{{/vatNumber}}
+            {{#email}}<p class="text-[11px] text-neutral-600">{{email}}</p>{{/email}}
+            {{#phone}}<p class="text-[11px] text-neutral-600">{{phone}}</p>{{/phone}}
+          </div>
+        {{/buyer}}
+        {{^buyer}}<p>-</p>{{/buyer}}
+      </div>
       {{#delivery}}
-        <div class="px-8 py-4 border-b border-slate-200 text-sm break-inside-avoid">
-          <p class="text-xs font-semibold tracking-wide uppercase text-slate-500 mb-1">{{labels.delivery}}</p>
-          {{#date}}<p class="font-medium">{{date}}</p>{{/date}}
-          {{#recipientName}}<p class="text-slate-600">{{recipientName}}</p>{{/recipientName}}
-          {{#address}}<p class="text-slate-600">{{address}}</p>{{/address}}
-          {{#locationIdentifier}}<p class="mt-1 text-xs text-slate-500">{{locationIdentifier}}</p>{{/locationIdentifier}}
+        <div>
+          <p class="text-[11px] text-neutral-600">{{labels.delivery}}</p>
+          {{#date}}<p class="mb-0.5 text-[15px] font-bold leading-snug">{{date}}</p>{{/date}}
+          {{#recipientName}}<p>{{recipientName}}</p>{{/recipientName}}
+          {{#address}}<p>{{address}}</p>{{/address}}
+          {{#locationIdentifier}}<p class="mt-1.5 text-[11px] text-neutral-600">{{locationIdentifier}}</p>{{/locationIdentifier}}
         </div>
       {{/delivery}}
+    </section>
 
-      <div class="px-8 pt-6 pb-4">
-        <table class="w-full text-xs">
-          <thead class="border-b border-slate-200 text-slate-500">
-            <tr class="text-left">
-              <th class="py-2 pr-3 font-medium">#</th>
-              <th class="py-2 pr-3 font-medium">{{labels.description}}</th>
-              <th class="py-2 pr-3 font-medium text-right whitespace-nowrap">{{labels.quantity}}</th>
-              <th class="py-2 pr-3 font-medium text-right whitespace-nowrap">{{labels.unitPrice}}</th>
-              <th class="py-2 pr-3 font-medium text-right whitespace-nowrap">{{labels.vat}}</th>
-              <th class="py-2 pl-3 font-medium text-right whitespace-nowrap">{{labels.lineTotal}}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{#lines}}
-              <tr class="border-b border-slate-100 last:border-0 align-top break-inside-avoid">
-                <td class="py-2 pr-3 font-mono text-[11px] text-slate-500">{{#id}}{{id}}{{/id}}{{^id}}{{@indexPlusOne}}{{/id}}</td>
-                <td class="py-2 pr-3">
-                  <p class="font-medium text-slate-900 leading-tight">{{name}}</p>
-                  {{#description}}
-                    <p class="mt-0.5 text-[11px] text-slate-500 whitespace-pre-wrap">{{description}}</p>
-                  {{/description}}
-                  {{#note}}
-                    <p class="mt-0.5 text-[11px] text-slate-500 italic whitespace-pre-wrap">{{note}}</p>
-                  {{/note}}
-                  {{#billingPeriod}}
-                    <p class="mt-0.5 text-[11px] text-slate-500">{{labels.period}} <span class="text-slate-700">{{billingPeriod}}</span></p>
-                  {{/billingPeriod}}
-                  {{#sellerItemNumber}}<p class="mt-0.5 text-[11px] text-slate-500">{{labels.sellerItemNumber}} <span class="text-slate-700">{{sellerItemNumber}}</span></p>{{/sellerItemNumber}}
-                  {{#buyerItemNumber}}<p class="mt-0.5 text-[11px] text-slate-500">{{labels.buyerItemNumber}} <span class="text-slate-700">{{buyerItemNumber}}</span></p>{{/buyerItemNumber}}
-                  {{#properties}}
-                    <p class="mt-0.5 text-[11px] text-slate-500">{{name}} <span class="text-slate-700">{{value}}</span></p>
-                  {{/properties}}
-                  {{#discounts}}
-                    <p class="mt-0.5 text-[11px] text-slate-500">
-                      <span class="text-red-600">{{labels.discount}}</span>
-                      <span class="font-mono whitespace-nowrap">{{amount}} {{currency}}</span>
-                      {{#reason}}<span>({{reason}})</span>{{/reason}}
-                    </p>
-                  {{/discounts}}
-                  {{#surcharges}}
-                    <p class="mt-0.5 text-[11px] text-slate-500">
-                      <span class="text-green-600">{{labels.surcharge}}</span>
-                      <span class="font-mono whitespace-nowrap">{{amount}} {{currency}}</span>
-                      {{#reason}}<span>({{reason}})</span>{{/reason}}
-                    </p>
-                  {{/surcharges}}
-                </td>
-                <td class="py-2 pr-3 text-right font-mono text-[11px]">
-                  <span class="whitespace-nowrap">{{quantity}}</span> {{unitCodeName}}
-                </td>
-                <td class="py-2 pr-3 text-right font-mono text-[11px] whitespace-nowrap">
-                  {{netPriceAmount}}
-                </td>
-                <td class="py-2 pr-3 text-right font-mono text-[11px] whitespace-nowrap">
-                  {{vatPercentage}}
-                </td>
-                <td class="py-2 pl-3 text-right font-mono text-[11px] whitespace-nowrap">
-                  {{netAmount}}
-                </td>
-              </tr>
-            {{/lines}}
-          </tbody>
-        </table>
-      </div>
-
-      {{#totals}}
-      <div class="px-8 pb-8 flex justify-end break-inside-avoid">
-        <div class="w-full max-w-sm text-xs">
-          <div class="flex justify-between gap-4 py-1">
-            <span class="text-slate-500">{{labels.totalExcludingVat}}</span>
-            <span class="font-mono whitespace-nowrap">{{totals.taxExclusiveAmount}} {{currency}}</span>
+    {{#hasReferences}}
+      <section class="grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-x-8 gap-y-3 py-4 border-t border-neutral-300">
+        {{#invoiceReferences}}
+          <div>
+            <p class="text-[11px] text-neutral-600">{{labels.invoiceReferences}}</p>
+            <p class="break-words">{{invoiceReferences}}</p>
           </div>
-          {{#totals.discountAmount}}
-            <div class="flex justify-between gap-4 py-1">
-              <span class="text-slate-500">{{labels.discount}}</span>
-              <span class="font-mono whitespace-nowrap">{{totals.discountAmount}} {{currency}}</span>
-            </div>
-            {{#discounts}}
-              <div class="flex justify-between gap-4 py-0.5 pl-4 text-[11px] text-slate-500">
-                <span>{{reason}}</span>
-                <span class="font-mono whitespace-nowrap">{{amount}} {{currency}}</span>
+        {{/invoiceReferences}}
+        {{#buyerReference}}
+          <div>
+            <p class="text-[11px] text-neutral-600">{{labels.buyerReference}}</p>
+            <p class="break-words">{{buyerReference}}</p>
+          </div>
+        {{/buyerReference}}
+        {{#purchaseOrderReference}}
+          <div>
+            <p class="text-[11px] text-neutral-600">{{labels.purchaseOrderReference}}</p>
+            <p class="break-words">{{purchaseOrderReference}}</p>
+          </div>
+        {{/purchaseOrderReference}}
+        {{#salesOrderReference}}
+          <div>
+            <p class="text-[11px] text-neutral-600">{{labels.salesOrderReference}}</p>
+            <p class="break-words">{{salesOrderReference}}</p>
+          </div>
+        {{/salesOrderReference}}
+        {{#contractReference}}
+          <div>
+            <p class="text-[11px] text-neutral-600">{{labels.contractReference}}</p>
+            <p class="break-words">{{contractReference}}</p>
+          </div>
+        {{/contractReference}}
+        {{#despatchReference}}
+          <div>
+            <p class="text-[11px] text-neutral-600">{{labels.despatchReference}}</p>
+            <p class="break-words">{{despatchReference}}</p>
+          </div>
+        {{/despatchReference}}
+      </section>
+    {{/hasReferences}}
+
+    {{#note}}
+      <section class="py-4 border-t border-neutral-300">
+        <p class="max-w-[34rem] whitespace-pre-wrap break-words">{{note}}</p>
+      </section>
+    {{/note}}
+
+    <table class="mt-4 w-full text-[12.5px] leading-normal text-neutral-900">
+      <thead>
+        <tr class="border-b border-neutral-900 text-left align-bottom text-[11px] text-neutral-600">
+          <th class="py-2 pr-3 font-normal">#</th>
+          <th class="py-2 pr-4 w-full font-normal">{{labels.description}}</th>
+          <th class="py-2 pr-4 font-normal text-right whitespace-nowrap">{{labels.quantity}}</th>
+          <th class="py-2 pr-4 font-normal text-right whitespace-nowrap">{{labels.unitPrice}}</th>
+          <th class="py-2 pr-4 font-normal text-right whitespace-nowrap">{{labels.vat}}</th>
+          <th class="py-2 font-normal text-right whitespace-nowrap">{{labels.lineTotal}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#lines}}
+          <tr class="border-b border-neutral-300 align-top break-inside-avoid">
+            <td class="py-2.5 pr-3 text-neutral-600"><div class="w-max max-w-[5rem] break-words">{{#id}}{{id}}{{/id}}{{^id}}{{@indexPlusOne}}{{/id}}</div></td>
+            <td class="py-2.5 pr-4 min-w-[8rem] [overflow-wrap:anywhere]">
+              <p class="font-bold">{{name}}</p>
+              <div class="text-[11px] text-neutral-600">
+                {{#description}}<p class="whitespace-pre-wrap">{{description}}</p>{{/description}}
+                {{#note}}<p class="whitespace-pre-wrap">{{note}}</p>{{/note}}
+                {{#billingPeriod}}<p>{{labels.period}} {{billingPeriod}}</p>{{/billingPeriod}}
+                <p class="flex flex-wrap gap-x-4">
+                  {{#sellerItemNumber}}<span>{{labels.sellerItemNumber}} {{sellerItemNumber}}</span>{{/sellerItemNumber}}
+                  {{#buyerItemNumber}}<span>{{labels.buyerItemNumber}} {{buyerItemNumber}}</span>{{/buyerItemNumber}}
+                  {{#properties}}<span>{{name}} {{value}}</span>{{/properties}}
+                </p>
+                {{#discounts}}
+                  <p>{{labels.discount}} <span class="whitespace-nowrap">{{amount}} {{currency}}</span>{{#reason}} ({{reason}}){{/reason}}</p>
+                {{/discounts}}
+                {{#surcharges}}
+                  <p>{{labels.surcharge}} <span class="whitespace-nowrap">{{amount}} {{currency}}</span>{{#reason}} ({{reason}}){{/reason}}</p>
+                {{/surcharges}}
               </div>
-            {{/discounts}}
-          {{/totals.discountAmount}}
-          {{#totals.surchargeAmount}}
-            <div class="flex justify-between gap-4 py-1">
-              <span class="text-slate-500">{{labels.surcharge}}</span>
-              <span class="font-mono whitespace-nowrap">{{totals.surchargeAmount}} {{currency}}</span>
+            </td>
+            <td class="py-2.5 pr-4 text-right"><div class="w-max max-w-[8rem] ml-auto break-words">{{quantity}} {{unitCodeName}}</div></td>
+            <td class="py-2.5 pr-4 text-right"><div class="w-max max-w-[8rem] ml-auto break-words">{{netPriceAmount}}</div></td>
+            <td class="py-2.5 pr-4 text-right whitespace-nowrap">{{vatPercentage}}</td>
+            <td class="py-2.5 text-right whitespace-nowrap">{{netAmount}}</td>
+          </tr>
+        {{/lines}}
+      </tbody>
+    </table>
+
+    <section class="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-x-12 gap-y-8">
+      <div class="break-inside-avoid">
+        {{#hasPaymentInformation}}
+          <h2 class="mb-1.5 font-bold">{{labels.paymentInformation}}</h2>
+          {{#paymentMeans}}
+            <div class="mb-3">
+              <p>{{paymentMethodName}}</p>
+              {{#iban}}<p class="text-[15px] font-bold break-words">{{iban}}</p>{{/iban}}
+              {{#reference}}
+                <p><span class="text-neutral-600">{{labels.paymentReference}}</span> <span class="break-words">{{reference}}</span></p>
+              {{/reference}}
+              {{#financialInstitutionBranch}}
+                <p><span class="text-neutral-600">{{labels.bankBranch}}</span> <span class="break-words">{{financialInstitutionBranch}}</span></p>
+              {{/financialInstitutionBranch}}
+              {{#mandateReference}}
+                <p><span class="text-neutral-600">{{labels.mandateReference}}</span> <span class="break-words">{{mandateReference}}</span></p>
+              {{/mandateReference}}
             </div>
-            {{#surcharges}}
-              <div class="flex justify-between gap-4 py-0.5 pl-4 text-[11px] text-slate-500">
-                <span>{{reason}}</span>
-                <span class="font-mono whitespace-nowrap">{{amount}} {{currency}}</span>
+          {{/paymentMeans}}
+          {{#paymentTerms}}
+            <p class="text-[11px] text-neutral-600">{{labels.paymentTerms}}</p>
+            <p class="whitespace-pre-line break-words">{{paymentTerms}}</p>
+          {{/paymentTerms}}
+        {{/hasPaymentInformation}}
+      </div>
+      <div class="-mt-1 break-inside-avoid">
+        {{#totals}}
+          {{#discounts}}
+            <div class="flex justify-between gap-6 py-1">
+              <span>{{labels.discount}}{{#reason}} <span class="text-neutral-600">{{reason}}</span>{{/reason}}</span>
+              <span class="whitespace-nowrap">{{amount}} {{currency}}</span>
+            </div>
+          {{/discounts}}
+          {{^discounts}}{{#totals.discountAmount}}
+              <div class="flex justify-between gap-6 py-1">
+                <span>{{labels.discount}}</span>
+                <span class="whitespace-nowrap">{{totals.discountAmount}} {{currency}}</span>
               </div>
-            {{/surcharges}}
-          {{/totals.surchargeAmount}}
+          {{/totals.discountAmount}}{{/discounts}}
+          {{#surcharges}}
+            <div class="flex justify-between gap-6 py-1">
+              <span>{{labels.surcharge}}{{#reason}} <span class="text-neutral-600">{{reason}}</span>{{/reason}}</span>
+              <span class="whitespace-nowrap">{{amount}} {{currency}}</span>
+            </div>
+          {{/surcharges}}
+          {{^surcharges}}{{#totals.surchargeAmount}}
+              <div class="flex justify-between gap-6 py-1">
+                <span>{{labels.surcharge}}</span>
+                <span class="whitespace-nowrap">{{totals.surchargeAmount}} {{currency}}</span>
+              </div>
+          {{/totals.surchargeAmount}}{{/surcharges}}
+          <div class="flex justify-between gap-6 py-1">
+            <span>{{labels.totalExcludingVat}}</span>
+            <span class="whitespace-nowrap">{{totals.taxExclusiveAmount}} {{currency}}</span>
+          </div>
           {{#totals.vatAmount}}
-            <div class="flex justify-between gap-4 py-1">
-              <span class="text-slate-500">{{labels.vat}}</span>
-              <span class="font-mono whitespace-nowrap">{{totals.vatAmount}} {{currency}}</span>
+            <div class="flex justify-between gap-6 py-1">
+              <span>{{labels.vat}}</span>
+              <span class="whitespace-nowrap">{{totals.vatAmount}} {{currency}}</span>
             </div>
           {{/totals.vatAmount}}
           {{#vatSubtotals}}
-            <div class="flex justify-between gap-4 py-0.5 pl-4 text-[11px] text-slate-500">
+            <div class="flex justify-between gap-6 pb-1 text-[11px] text-neutral-600">
               <span>
-                <span class="font-medium">{{percentage}} {{categoryName}}</span>
-                {{#exemptionReasonCode}}
-                  <span class="text-slate-400">({{labels.exemption}} {{exemptionReasonCode}})</span>
-                {{/exemptionReasonCode}}
-                {{^exemptionReasonCode}}
-                  {{#exemptionReason}}
-                    <span class="text-slate-400">({{exemptionReason}})</span>
-                  {{/exemptionReason}}
-                {{/exemptionReasonCode}}
+                {{categoryName}}, <span class="whitespace-nowrap">{{percentage}} &times; {{taxableAmount}}</span>
+                {{#exemptionReason}}<br />{{exemptionReason}}{{/exemptionReason}}
+                {{#exemptionReasonCode}}<br />{{labels.exemption}} {{exemptionReasonCode}}{{/exemptionReasonCode}}
               </span>
-              <span class="font-mono whitespace-nowrap">{{vatAmount}} {{currency}}</span>
+              <span class="whitespace-nowrap">{{vatAmount}} {{currency}}</span>
             </div>
           {{/vatSubtotals}}
-          <div class="flex justify-between gap-4 py-2 mt-2 border-t border-slate-200 font-semibold">
-            <span>{{labels.totalIncludingVat}}</span>
-            <span class="font-mono whitespace-nowrap">{{totals.taxInclusiveAmount}} {{currency}}</span>
-          </div>
+          {{#totals.payableAmount}}
+            <div class="flex justify-between gap-6 py-1">
+              <span>{{labels.totalIncludingVat}}</span>
+              <span class="whitespace-nowrap">{{totals.taxInclusiveAmount}} {{currency}}</span>
+            </div>
+          {{/totals.payableAmount}}
           {{#totals.paidAmount}}
-            <div class="flex justify-between gap-4 py-1">
-              <span class="text-slate-500">{{labels.amountPaid}}</span>
-              <span class="font-mono whitespace-nowrap">{{totals.paidAmount}} {{currency}}</span>
+            <div class="flex justify-between gap-6 py-1">
+              <span>{{labels.amountPaid}}</span>
+              <span class="whitespace-nowrap">{{totals.paidAmount}} {{currency}}</span>
             </div>
           {{/totals.paidAmount}}
           {{#totals.payableAmount}}
-            <div class="flex justify-between gap-4 py-1">
-              <span class="text-slate-500">{{labels.amountPayable}}</span>
-              <span class="font-mono whitespace-nowrap">{{totals.payableAmount}} {{currency}}</span>
+            <div class="mt-2 pt-3 flex flex-wrap items-baseline justify-between gap-x-6 border-t-2 border-neutral-900 font-bold">
+              <span>{{labels.amountPayable}}</span>
+              <span class="text-[22px] leading-tight whitespace-nowrap">{{totals.payableAmount}} {{currency}}</span>
             </div>
           {{/totals.payableAmount}}
-        </div>
+          {{^totals.payableAmount}}
+            <div class="mt-2 pt-3 flex flex-wrap items-baseline justify-between gap-x-6 border-t-2 border-neutral-900 font-bold">
+              <span>{{labels.totalIncludingVat}}</span>
+              <span class="text-[22px] leading-tight whitespace-nowrap">{{totals.taxInclusiveAmount}} {{currency}}</span>
+            </div>
+          {{/totals.payableAmount}}
+        {{/totals}}
       </div>
-      {{/totals}}
-
-      {{#hasPaymentInformation}}
-        <div class="px-8 py-6 border-t border-slate-200 break-inside-avoid">
-          <p class="text-xs font-semibold tracking-wide uppercase text-slate-500 mb-3">{{labels.paymentInformation}}</p>
-          <div class="space-y-3 text-sm">
-            {{#paymentMeans}}
-              <div class="space-y-1">
-                <p class="font-medium text-slate-900">{{paymentMethodName}}</p>
-                {{#iban}}<p class="text-slate-600 font-mono">{{iban}}</p>{{/iban}}
-                {{#reference}}
-                  <p class="text-xs text-slate-500">{{labels.paymentReference}} <span class="text-slate-700">{{reference}}</span></p>
-                {{/reference}}
-                {{#financialInstitutionBranch}}
-                  <p class="text-xs text-slate-500">{{labels.bankBranch}} <span class="text-slate-700">{{financialInstitutionBranch}}</span></p>
-                {{/financialInstitutionBranch}}
-                {{#mandateReference}}
-                  <p class="text-xs text-slate-500">{{labels.mandateReference}} <span class="text-slate-700">{{mandateReference}}</span></p>
-                {{/mandateReference}}
-              </div>
-            {{/paymentMeans}}
-            {{#paymentTerms}}
-              <div class="space-y-1">
-                <p class="text-xs text-slate-500">{{labels.paymentTerms}}</p>
-                <p class="text-slate-700 whitespace-pre-line">{{paymentTerms}}</p>
-              </div>
-            {{/paymentTerms}}
-          </div>
-        </div>
-      {{/hasPaymentInformation}}
-    </div>
+    </section>
   </body>
 </html>
