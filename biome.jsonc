@@ -122,6 +122,13 @@
       }
     },
     {
+      // A Mustache template: its tags are not valid HTML until they are filled in.
+      "includes": ["content/samples/invoice-template.html"],
+      "linter": {
+        "enabled": false
+      }
+    },
+    {
       "includes": ["**/migrations/**"],
       "formatter": {
         "enabled": false

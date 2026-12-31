@@ -1,0 +1,27 @@
+---
+title: Send invoices with a PDF in your own layout and language
+description: "Pass an HTML template with a send request, and the generated PDF has your logo, colors and layout instead of ours. Generated PDFs and default emails are now also available in Dutch, French and German, and follow your team's language."
+date: 2026-12-30
+---
+
+Until now, the PDF that `pdfGeneration` makes always had the Recommand layout, with English labels. To send one in your own layout or language, you had to render it in your own system and attach it.
+
+### What changed
+
+- **Your own template**: Pass an HTML page with Mustache tags as `pdfGeneration.template` when you send an invoice, credit note, self-billing invoice or self-billing credit note. Recommand fills in the document's data, prints the page, and attaches the PDF to the document and to its email. This works on every plan.
+- **In four languages**: Generated PDFs and the default email to your customer are available in English, Dutch, French and German. Pass `language` (`en`, `nl`, `fr` or `de`) when you send, generate or render a document or download its package. Without it, your team's notification language is used, also for documents you receive. The XML and the text you provide are not translated.
+- **More on the PDF**: Our own layout now also shows order, contract and delivery references, credited invoices, delivery details, item numbers and payment terms, when the document has them. Dates and amounts are written the way the language does.
+- **Start from ours**: The [custom PDF templates guide](/docs/custom-pdf-templates) has our own template to copy, with an example that adds a logo, and lists every field you can use.
+- **Preview first**: The [generate document endpoint](/reference/sending/generate) returns the PDF without sending or storing anything. On the Send document page of the dashboard, you can choose a template file and see your layout next to the form.
+- **Clear errors**: A template that can't be used as it is, for example because it loads an image from the internet, is refused with a `400` that says what to change. Nothing is sent.
+- **One PDF per document**: The PDF generated when you send a document is kept with it. The render endpoint, packages and exports now return that file instead of rendering a new one. The new field `generatedPdfAttachment` says which attachment it is.
+
+Factur-X and ZUGFeRD files keep our layout, and the response then includes a warning.
+
+### What you need to do
+
+If your team's notification language is Dutch, French or German, PDFs and default emails change to that language without a change on your side. To keep them in English, pass `language: "en"` with your requests, or change the notification language on the [team settings page](https://app.recommand.eu/team), which also changes the language of the notifications your team gets. If it is English, they stay in English.
+
+To use your own layout, follow the [custom PDF templates guide](/docs/custom-pdf-templates). You can still attach a PDF you made yourself.
+
+If you download packages with `generatePdf=always`, note one difference for documents sent with `pdfGeneration` from now on: the package holds the generated PDF once, as `auto-generated.pdf`, and no longer a second time under its own file name.

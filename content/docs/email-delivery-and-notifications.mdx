@@ -149,7 +149,9 @@ When sending documents via email, you can attach a PDF in two ways:
 }
 ```
 
-**Custom PDF.** Include your own PDF via the document's `attachments` field. This is useful if you have a branded invoice template or generate PDFs in your own system. See the [sending invoices guide](/docs/sending-invoices) for details on attachments.
+By default it has the Recommand layout. For your own layout and logo without rendering PDFs yourself, pass an HTML template as `pdfGeneration.template`. See [Custom PDF Templates](/docs/custom-pdf-templates).
+
+**Your own PDF.** Include your own PDF via the document's `attachments` field. This is useful if you already generate branded PDFs in your own system. You don't need a template then. See the [sending invoices guide](/docs/sending-invoices) for details on attachments.
 
 Emails also include the XML document whenever one was written: on every send with a Peppol recipient, including fallback emails, and on a send without one when `doctypeId` is set.
 
