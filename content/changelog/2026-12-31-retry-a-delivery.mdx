@@ -1,0 +1,25 @@
+---
+title: Retry a delivery from the Console
+description: Send a document again over the same channel to the same address, without creating a second document.
+date: 2026-12-31
+---
+
+When a delivery failed, the only way to send the document again was to create a second one with the same number. You can now retry the delivery itself.
+
+### What changed
+
+- **Retry**: open a document in the [Console](https://app.recommand.eu/documents) and choose **Retry** next to a delivery. The same document goes again, over the same channel to the same address. You can also retry a delivery that arrived or whose outcome is unknown.
+- **The same email**: a retried email has the same subject, text, reply address and attachments as the first one, including a PDF or ZUGFeRD invoice made for it.
+- **No accidental duplicates**: you can't retry a delivery while Recommand is still checking whether it arrived. When the recipient may get the document twice, the Console asks you to confirm that first.
+- **Retries in the API**: each delivery now says whether it can be retried, which delivery it retried and who started it. Deliveries also have `createdAt`, `beingChecked` and `lastCheckedAt`.
+- **Retries in webhooks**: a retry sends `document.delivery_status_changed` with `previousStatus: null`, and no second `document.sent`.
+
+A retry counts toward your document quota, unless the recipient's access point or the mail service refuses it.
+
+### What you need to do
+
+Nothing. If your integration handles `document.delivery_status_changed`, a document can now get a new `deliveryId` after its original send, also when an earlier delivery already arrived.
+
+For emails sent before this release, a retry can use the default subject, text and attachments. The Console tells you before you confirm.
+
+See [Retrying a Delivery](/docs/email-delivery-and-notifications#retrying-a-delivery) for the details.
