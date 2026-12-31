@@ -23,7 +23,7 @@ https://app.recommand.eu/mcp
 
 Add it to your assistant as a remote MCP server, often called a custom connector. The assistant then sends you to Recommand to sign in and choose what it may do.
 
-<Tabs items={['Claude', 'ChatGPT', 'Claude Code', 'Cursor', 'VS Code', 'Codex']} groupId="mcp-client" persist>
+<Tabs items={['Claude', 'ChatGPT', 'Claude Code', 'Cursor', 'VS Code', 'Codex', 'Automatio']} groupId="mcp-client" persist>
   <Tab value="Claude">
 
 In Claude, open **Customize → Connectors** (**Settings → Connectors** in some versions), choose **Add custom connector**, and paste the URL above. Leave the OAuth fields empty. Claude opens Recommand to sign in when you first connect. In a Team or Enterprise organization, an owner adds the connector and every member then connects with their own account.
@@ -80,6 +80,11 @@ Add the server to `.vscode/mcp.json` in your workspace:
 codex mcp add recommand --url https://app.recommand.eu/mcp
 codex mcp login recommand
 ```
+
+  </Tab>
+  <Tab value="Automatio">
+
+In [Automatio](https://automatio.ai), open **Integrations → MCP**, choose **Add by URL**, and enter a name and the URL above. Select **Sign in with the provider (OAuth)**, then **Save and continue**. Automatio opens Recommand to sign in.
 
   </Tab>
 </Tabs>
