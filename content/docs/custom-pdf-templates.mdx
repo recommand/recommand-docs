@@ -1,0 +1,358 @@
+---
+title: Custom PDF Templates
+description: Send invoices and credit notes with a PDF in your own layout. Pass an HTML template with the send request, and Recommand fills in the document's data.
+---
+
+When you send an invoice or credit note with `pdfGeneration`, Recommand renders a PDF of it and attaches it to the document. By default that PDF has our built-in layout. Pass your own HTML template as `pdfGeneration.template` to use your layout instead, with your logo, colors and fonts.
+
+Custom templates work for invoices, credit notes, self-billing invoices and self-billing credit notes sent as JSON, on every plan. You pass the template with each request. Recommand doesn't store it, only the PDF it produces.
+
+## Add Your Logo to the Built-in Layout
+
+The quickest way to a template of your own is to change ours. Copy [the built-in template](#the-built-in-template) at the bottom of this page, save it as `invoice-template.html`, and add your logo above the title:
+
+```html
+<div class="flex-1 min-w-[min(100%,16rem)]">
+  <img alt="Your company" class="h-12 mb-6" src="data:image/png;base64,iVBORw0KGgo..." />
+  <h1 class="text-[30px] font-bold leading-[1.1] tracking-tight">{{documentTypeLabel}}</h1>
+```
+
+The logo has to be part of the template, as a `data:` URL. On macOS and Linux, this prints your logo as base64, ready to paste after `base64,`:
+
+```bash
+base64 < logo.png | tr -d '\n'
+```
+
+Then send an invoice with it:
+
+```javascript
+import { readFile } from "node:fs/promises";
+
+const template = await readFile("invoice-template.html", "utf8");
+
+const response = await fetch(
+  `https://app.recommand.eu/api/v1/${companyId}/send`,
+  {
+    method: "POST",
+    headers: {
+      Authorization:
+        "Basic " +
+        Buffer.from("your_api_key:your_api_secret").toString("base64"),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      recipient: "0208:0123456848",
+      documentType: "invoice",
+      document: invoice,
+      language: "en",
+      pdfGeneration: {
+        enabled: true,
+        template,
+      },
+    }),
+  }
+);
+```
+
+The PDF is attached to the document that goes over Peppol, and to the email when the document is also or only sent by email. The template is refused without `enabled: true`.
+
+## Preview a Template
+
+Use the [generate document endpoint](/reference/sending/generate) to see the PDF without sending or storing anything. It takes the same document and the same `pdfGeneration`. Set `format` to `pdf` and ask for `application/pdf`:
+
+```javascript
+const response = await fetch(
+  `https://app.recommand.eu/api/v1/${companyId}/generate`,
+  {
+    method: "POST",
+    headers: {
+      Authorization:
+        "Basic " +
+        Buffer.from("your_api_key:your_api_secret").toString("base64"),
+      "Content-Type": "application/json",
+      Accept: "application/pdf",
+    },
+    body: JSON.stringify({
+      documentType: "invoice",
+      document: invoice,
+      language: "fr",
+      format: "pdf",
+      pdfGeneration: { enabled: true, template },
+    }),
+  }
+);
+
+await writeFile("preview.pdf", Buffer.from(await response.arrayBuffer()));
+```
+
+You can also try a template without writing code. On the **Send document** page of the dashboard, turn on **Include generated PDF** under **Attachments** and choose your HTML file as the **Custom template**. The **Preview** tab then shows the document in your layout as you type, or what has to change in the template. It shows one long page: choose **Visual PDF** next to **Download** to see where the pages break.
+
+Preview with an invoice that has long descriptions, enough lines to fill a second page, and discounts, as well as with a short one. Those are the cases where a layout breaks.
+
+## Write a Template
+
+A template is an HTML page with [Mustache](https://mustache.github.io/mustache.5.html) tags. Recommand fills in the tags and prints the page on A4.
+
+| Tag                                | What it does                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `{{note}}`                         | Prints a value.                                                                                  |
+| `{{#note}}...{{/note}}`            | Keeps the part in between only when there is a value. Use it around everything that can be empty. |
+| `{{^note}}...{{/note}}`            | The opposite: keeps the part only when there is no value.                                        |
+| `{{#lines}}...{{/lines}}`          | Repeats the part for each item in a list. Inside it, `{{name}}` is the name of that line.        |
+| `{{#seller}}...{{/seller}}`        | Inside it, `{{name}}` is the name of the seller. `{{seller.name}}` works anywhere.               |
+
+**Style** the page with [Tailwind CSS 3](https://v3.tailwindcss.com) classes, as the built-in template does, or with your own CSS in a `<style>` tag or `style` attributes. Only the classes you use are included. Tailwind's base styles always apply, so headings and lists look like plain text until you style them.
+
+**Pages** have no margins unless you set them, with `@page { margin: 20mm; }` in a `<style>` tag. The built-in template also numbers its pages there. Keep a block in one piece with the class `break-inside-avoid`, and start a new page with `break-before-page`.
+
+**Images and fonts** have to be embedded in the template as `data:` URLs, since nothing is loaded from the internet while the PDF is made:
+
+```html
+<style>
+  @font-face {
+    font-family: "Your Font";
+    src: url("data:font/woff2;base64,d09GMgABAAAA...") format("woff2");
+  }
+  body { font-family: "Your Font", sans-serif; }
+</style>
+```
+
+### Language
+
+The `language` of the request (`en`, `nl`, `fr` or `de`) decides the language of the labels, the code names such as units and payment methods, and how dates and amounts are written. Without it, that is your team's language. Values arrive in the template already formatted, so print them as they are.
+
+Use the `labels` for the fixed text of your layout and one template serves all four languages. Text you type in the template itself, and the text in your document, such as line descriptions and notes, is not translated.
+
+## Available Data
+
+The examples below are in English. A field that is empty is passed as an empty value, never left out, so a section around it is skipped. "Never" means the field has a value in every document.
+
+### Document
+
+| Field                    | Example                          | Empty when                                                            |
+| ------------------------ | -------------------------------- | --------------------------------------------------------------------- |
+| `language`               | `en`                             | Never                                                                |
+| `documentId`             | `doc_01JQZ8X0M4T7RB6K9V2NDHW3PA` | Never. When you generate a preview it's an ID that isn't kept        |
+| `documentType`           | `invoice`                        | Never. Also `creditNote`, `selfBillingInvoice` or `selfBillingCreditNote` |
+| `documentTypeLabel`      | `Invoice`                        | Never                                                                |
+| `documentNumber`         | `INV-2026-001`                   | The document has no number                                            |
+| `issueDate`              | `Dec 1, 2026`                    | Never                                                                |
+| `dueDate`                | `Dec 31, 2026`                   | There is no due date, and for credit notes                            |
+| `billingPeriod`          | `Nov 1 – 30, 2026`               | The document names no period                                          |
+| `currency`               | `EUR`                            | Never                                                                |
+| `note`                   | `Thank you for your business.`   | There is no note                                                      |
+| `hasReferences`          | `true`                           | None of the six references below has a value                          |
+| `invoiceReferences`      | `INV-2026-000 (Nov 1, 2026)`     | No credited invoices are named, and for invoices. Several are separated by commas |
+| `buyerReference`         | `KST-77`                         | There is none, or it only repeats the document number                 |
+| `purchaseOrderReference` | `PO-4711`                        | There is none                                                         |
+| `salesOrderReference`    | `SO-90`                          | There is none                                                         |
+| `contractReference`      | `C-2026`                         | There is none                                                         |
+| `despatchReference`      | `DEL-555`                        | There is none                                                         |
+| `seller`, `buyer`        | See [Seller and Buyer](#seller-and-buyer) | The document doesn't name the party                          |
+| `delivery`               | See [Delivery](#delivery)        | There are no delivery details                                         |
+| `lines`                  | See [Lines](#lines)              | Never                                                                |
+| `discounts`, `surcharges` | See [Discounts and Surcharges](#discounts-and-surcharges) | The document as a whole has none             |
+| `totals`                 | See [Totals](#totals)            | The document states no totals                                         |
+| `vatSubtotals`           | See [VAT Subtotals](#vat-subtotals) | The document has no VAT breakdown                                  |
+| `hasPaymentInformation`  | `true`                           | There are no payment means and no payment terms                       |
+| `paymentMeans`           | See [Payment Means](#payment-means) | There are none                                                     |
+| `paymentTerms`           | `Payable within 30 days.`        | There are none                                                        |
+| `labels`                 | See [Labels](#labels)            | Never                                                                |
+
+### Seller and Buyer
+
+The fields of `seller` and of `buyer`.
+
+| Field               | Example                       | Empty when                             |
+| ------------------- | ----------------------------- | -------------------------------------- |
+| `name`              | `Noordhaven Logistics BV`     | The party has no name                  |
+| `street`            | `Havenlaan 12`                | There is none                          |
+| `street2`           | `Building B`                  | There is none                          |
+| `postalZone`        | `9000`                        | There is none                          |
+| `city`              | `Ghent`                       | There is none                          |
+| `country`           | `Belgium`                     | There is none                          |
+| `countryCode`       | `BE`                          | There is none                          |
+| `enterpriseNumber`  | `0428643097`                  | There is none                          |
+| `vatNumber`         | `BE0428643097`                | There is none                          |
+| `taxRegistrationId` | `Foretaksregisteret`          | There is none, and for the buyer       |
+| `email`             | `invoices@noordhaven.example` | There is none                          |
+| `phone`             | `+32 9 123 45 67`             | There is none                          |
+
+### Delivery
+
+The fields of `delivery`.
+
+| Field                | Example                         | Empty when    |
+| -------------------- | ------------------------------- | ------------- |
+| `date`               | `Nov 28, 2026`                  | There is none |
+| `recipientName`      | `Warehouse North`               | There is none |
+| `address`            | `Kaai 3, 2000 Antwerp, Belgium` | There is none |
+| `locationIdentifier` | `0088:5412345000013`            | There is none |
+
+### Lines
+
+The fields of each item in `lines`.
+
+| Field              | Example             | Empty when                                                                 |
+| ------------------ | ------------------- | -------------------------------------------------------------------------- |
+| `@indexPlusOne`    | `1`                 | Never. The position of the line, counted from 1                           |
+| `id`               | `1`                 | The line has no ID                                                         |
+| `name`             | `Transport`         | The line has no name                                                       |
+| `description`      | `Ghent to Mechelen` | There is none                                                              |
+| `note`             | `Weekly trip`       | There is none                                                              |
+| `billingPeriod`    | `Nov 1 – 30, 2026`  | The line names no period                                                   |
+| `sellerItemNumber` | `TR-01`             | There is none                                                              |
+| `buyerItemNumber`  | `KL-88`             | There is none                                                              |
+| `properties`       | `name`: `Vehicle`, `value`: `Truck 12` | There are none. A list of items with a `name` and a `value` |
+| `quantity`         | `8`                 | Never                                                                     |
+| `unitCode`         | `HUR`               | The line has no unit                                                       |
+| `unitCodeName`     | `hour`              | The line has no unit                                                       |
+| `netPriceAmount`   | `62.50`             | Never. When the price is for more than one unit, that is included: `62.50 / 10 hour` |
+| `vatPercentage`    | `21%`               | The line has no VAT rate                                                   |
+| `netAmount`        | `494.00`            | Never                                                                     |
+| `discounts`, `surcharges` | See [Discounts and Surcharges](#discounts-and-surcharges) | The line has none                      |
+
+### Discounts and Surcharges
+
+The fields of each item in `discounts` and `surcharges`, both of the document and of a line.
+
+| Field    | Example                                       | Empty when                                                    |
+| -------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `amount` | `-25.00` for a discount, `+12.50` for a surcharge | Never. The sign is included                              |
+| `reason` | `Volume discount`                             | There is no reason. A reason code is printed when there is no text |
+
+### Totals
+
+The fields of `totals`.
+
+| Field                | Example    | Empty when                                                        |
+| -------------------- | ---------- | ----------------------------------------------------------------- |
+| `taxExclusiveAmount` | `1,481.50` | Never                                                            |
+| `discountAmount`     | `-25.00`   | The document as a whole has no discount                           |
+| `surchargeAmount`    | `+12.50`   | The document as a whole has no surcharge                          |
+| `vatAmount`          | `311.12`   | The document states no VAT total                                  |
+| `taxInclusiveAmount` | `1,792.62` | Never                                                            |
+| `paidAmount`         | `100.00`   | Nothing has been paid yet                                         |
+| `payableAmount`      | `1,692.62` | It is the same as `taxInclusiveAmount`                            |
+
+### VAT Subtotals
+
+The fields of each item in `vatSubtotals`: one for each combination of VAT category and rate.
+
+| Field                 | Example                  | Empty when                            |
+| --------------------- | ------------------------ | ------------------------------------- |
+| `category`            | `S`                      | Never                                |
+| `categoryName`        | `Standard rate`          | Never                                |
+| `percentage`          | `21%`                    | The category has no rate              |
+| `taxableAmount`       | `1,481.50`               | Never                                |
+| `vatAmount`           | `311.12`                 | Never                                |
+| `currency`            | `EUR`                    | Never                                |
+| `exemptionReasonCode` | `VATEX-EU-IC`            | There is no exemption, or no code     |
+| `exemptionReason`     | `Intra-community supply` | There is no exemption, or no text     |
+
+### Payment Means
+
+The fields of each item in `paymentMeans`.
+
+| Field                        | Example                | Empty when                          |
+| ---------------------------- | ---------------------- | ----------------------------------- |
+| `paymentMethodName`          | `Credit transfer`      | Never                              |
+| `iban`                       | `BE71096123456769`     | There is none                       |
+| `reference`                  | `+++090/9337/55493+++` | There is none                       |
+| `financialInstitutionBranch` | `GKCCBEBB`             | There is none                       |
+| `mandateReference`           | `MNDT-1`               | The payment is not by direct debit  |
+
+### Labels
+
+The fields of `labels`, such as `{{labels.dueDate}}`. They always have a value.
+
+| Field                    | In English                |
+| ------------------------ | ------------------------- |
+| `amountPaid`             | Amount paid               |
+| `amountPayable`          | Amount payable            |
+| `bankBranch`             | BIC/Branch                |
+| `buyer`                  | Buyer                     |
+| `buyerItemNumber`        | Buyer's item number       |
+| `buyerReference`         | Buyer reference           |
+| `contractReference`      | Contract reference        |
+| `delivery`               | Delivery details          |
+| `description`            | Description               |
+| `despatchReference`      | Despatch reference        |
+| `discount`               | Discount                  |
+| `dueDate`                | Due date                  |
+| `enterpriseNumber`       | Enterprise number         |
+| `exemption`              | Exemption                 |
+| `invoiceReferences`      | Credited invoices         |
+| `issueDate`              | Issue date                |
+| `lineTotal`              | Line total                |
+| `mandateReference`       | Mandate reference         |
+| `paymentInformation`     | Payment information       |
+| `paymentReference`       | Reference                 |
+| `paymentTerms`           | Payment terms             |
+| `period`                 | Period                    |
+| `purchaseOrderReference` | Purchase order reference  |
+| `quantity`               | Qty                       |
+| `salesOrderReference`    | Sales order reference     |
+| `seller`                 | Seller                    |
+| `sellerItemNumber`       | Seller's item number      |
+| `surcharge`              | Surcharge                 |
+| `totalExcludingVat`      | Total (excl. VAT)         |
+| `totalIncludingVat`      | Total (incl. VAT)         |
+| `unitPrice`              | Unit price                |
+| `vat`                    | VAT                       |
+| `vatNumber`              | VAT number                |
+
+## When a Template Is Refused
+
+Your PDF never quietly loses a part or falls back to our layout. A request is refused with a `400` when the template can't be used as it is, before anything is sent or stored. The errors under `pdfGeneration.template` say what to change:
+
+```json
+{
+  "success": false,
+  "errors": {
+    "pdfGeneration.template": [
+      "The <img> tag loads \"https://example.com/logo.png\". Embed the image as a data: URL instead."
+    ]
+  }
+}
+```
+
+A template is refused when it:
+
+- contains a script: a `<script>` tag, an event handler such as `onclick`, or a `javascript:` link
+- loads something from the internet: an image, font, stylesheet or `@import` that isn't embedded
+- contains tags or attributes that make no sense on paper, such as `<iframe>`, `<form>`, `<video>` or `<link>`
+- can't be read, for example because a `{{#lines}}` is never closed
+- uses Mustache partials (`{{> header}}`) or changes its delimiters (`{{=<% %>=}}`)
+- is larger than 2,000,000 characters, including embedded images and fonts
+- takes too long to render
+- gives a PDF that can't be converted to PDF/A-3, when it is for a [Factur-X or ZUGFeRD file](#factur-x-and-zugferd)
+
+If the PDF can't be made because our rendering service is unavailable, the request fails with a `503` and nothing is sent. Your template is fine then, and you can retry the same request.
+
+## Factur-X and ZUGFeRD
+
+When a Factur-X or ZUGFeRD file is made for your invoice or credit note, for example for a French recipient or with `email.documentProfile`, its PDF has your layout too. You don't need a different template: Recommand converts the PDF to PDF/A-3, the standard these files have to meet, and verifies the result. If that fails, the request is refused with a `400` under `pdfGeneration.template`, and nothing is sent.
+
+A PDF you [attach yourself](/docs/sending-invoices#adding-attachments) comes first. The file then has the layout of that PDF, and the response says so in `warnings`:
+
+```json
+"warnings": ["The custom template was not used for the Factur-X / ZUGFeRD PDF, which has the layout of the PDF you supplied."]
+```
+
+## After Sending
+
+The generated PDF is kept with the document, among its attachments. `generatedPdfAttachment` on the [document](/reference/documents/get-document) is its position in `parsed.attachments`. Everything that hands out a PDF of the document returns that same file: the [render endpoint](/reference/documents/render-document) with `pdf`, packages and exports. It doesn't change when your template or our layout does. The preview of a document in the dashboard uses our layout, in the language you use the dashboard in; the PDF you sent is under **Attachments** there.
+
+- Rendering the document as `html` always uses the built-in layout.
+- Rendering it as `pdf` in another `language` than it was sent in makes a new PDF, in the built-in layout, since your template isn't stored.
+
+## What May Change
+
+Templates you write keep working. We may add fields and labels to the data, but we don't rename or remove the ones on this page. The built-in template below may get a different look over time; a copy you made of it isn't affected.
+
+## The Built-in Template
+
+This is the layout Recommand uses without a template. Sent back unchanged, it gives the same PDF.
+
+<include cwd lang="html" meta='title="invoice-template.html"'>content/samples/invoice-template.html</include>
