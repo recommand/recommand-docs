@@ -136,6 +136,8 @@ Recommand also prepares the PDF before sending.
 **Before retrying a request with `outcomeUnknown: true`**, check the
 [document's deliveries](#tracking-delivery) using the returned `id` if available.
 If the outcome is still unclear, check with the buyer to avoid sending a duplicate.
+To send a stored document again, [retry its delivery](#retrying-a-delivery) instead
+of repeating the request.
 
 For a delayed fallback, Recommand creates the ZUGFeRD PDF after the failure
 report and retries temporary errors while preparing the files. If the PDF
@@ -274,10 +276,11 @@ Each entry in `deliveries` represents one attempt to one address over `peppol` o
 - `delivered`: the receiving Peppol access point or recipient's mail server accepted the document. This does not establish that a person read or approved it.
 - `failed`: the attempt failed. The `failure` object contains a category, message and provider code when available.
 
-The document-level `deliveryStatus` is `delivered` if any attempt is delivered, `failed` if all attempts failed, and `pending` otherwise. It is `null` when there are no deliveries. Inspect individual attempts to detect a failed channel even when another succeeded. The document list supports `deliveryStatus` and `deliveryFailed` filters.
+The document-level `deliveryStatus` is `delivered` if any attempt is delivered, `failed` if all attempts failed, and `pending` otherwise. It is `null` when there are no deliveries. Inspect individual attempts to detect a failed channel even when another succeeded. The document list supports `deliveryStatus` and `deliveryFailed` filters. `deliveryFailed` ignores a failed attempt once there is a later one to the same address over the same channel, such as a [retry](#retrying-a-delivery).
 
 If the directory is unreachable, Recommand still attempts Peppol delivery.
-A failed attempt isn't automatically resent over Peppol.
+A failed attempt isn't automatically resent over Peppol. You can
+[retry it](#retrying-a-delivery) from the Console.
 
 For [delayed fallback](#when-fallback-runs), fetch the document and check
 `deliveries`. The original response's `sentOverEmail` and `emailRecipients`
@@ -288,6 +291,27 @@ Subscribe to [delivery status webhooks](/docs/working-with-webhooks#document-del
 Emails sent before delivery tracking was introduced are backfilled as `delivered` from the historical send record. They have no message correlation for obtaining a later delivery confirmation.
 
 Each email sent counts toward your document quota, including a fallback sent after a later Peppol failure. Status updates do not add another charge.
+
+### Retrying a Delivery
+
+To send a document again, open it in the [Console](https://app.recommand.eu/documents) and choose **Retry** next to one of its deliveries. Recommand sends the same document again over the same channel to the same address and adds the attempt to `deliveries`. The document keeps its `id`, and no second document is created. To reach a different recipient, send a new document. Retrying requires the **Send documents** [permission](/docs/permissions).
+
+You can retry a delivery that failed, that arrived, or whose outcome stayed unknown. After one that arrived or stayed unknown, the recipient can get the document twice, so check with them first.
+
+**Retry** isn't available while Recommand is still checking whether that delivery, or a later one to the same address, arrived. That ends when the channel reports back, or at the latest after 3 days for Peppol and 1 day for email.
+
+A retried email has the same subject, text, reply address and attachments as the first one. An email sent before retries were introduced can go out with the default subject, text and attachments; the Console tells you before you confirm.
+
+A retry never triggers the email fallback. It counts toward your document quota like any other transmission, unless the recipient's access point or the mail service refuses it.
+
+These fields on each delivery describe retries:
+
+| Field | Description |
+| --- | --- |
+| `retryOfDeliveryId` | The delivery this one retried, or `null` for a delivery of the original send. |
+| `startedBy` | Who started the retry: `type` is `member`, `apiKey` or `support` (Recommand support), and `name` is the member's email address or the API key's name. `null` for a delivery of the original send. |
+| `retryable` | Whether the delivery can be retried right now. |
+| `notRetryableReason` | Why it can't: `being_checked` while Recommand is still checking whether it arrived, or `retry_in_progress` while it checks a later delivery to the same address. Otherwise `null`. |
 
 ## Email Notifications
 
