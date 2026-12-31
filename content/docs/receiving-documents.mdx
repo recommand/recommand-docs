@@ -316,6 +316,10 @@ The rendering is generated from the document, so it works for documents you
 received as well as documents you sent, and you do not need to keep a copy of
 your own.
 
+A document you sent with `pdfGeneration` keeps the PDF that was generated then, and
+`pdf` returns that file, also when it was made with a
+[custom template](/docs/custom-pdf-templates).
+
 ## Marking Documents as Read
 
 After processing a document, mark it as read using the [mark as read endpoint](/reference/documents/mark-as-read). This removes it from the inbox and signals that your system has consumed it.
