@@ -29,6 +29,8 @@ Use a rule when you want to:
 - take automated action on certain conditions, such as when a certain label is assigned to a document
 - filter by details such as document type, sender, label, or verification status
 
+If you only want an email for yourself when something goes wrong, such as a failed delivery, turn on [notifications](/docs/notifications) instead.
+
 If you only want one webhook endpoint that receives all supported webhook events, you can still use the simpler webhook flow described in [Working with Webhooks](/docs/working-with-webhooks).
 
 ## Supported Triggers
@@ -62,7 +64,7 @@ The dashboard rule builder only shows filters that are supported for the selecte
 Rules currently support these actions:
 
 - **Webhook**: send an HTTP POST request to your endpoint, with an optional signing secret
-- **Email**: send a notification email to one or more recipients
+- **Email**: send a notification email to one or more recipients. Not available for **Delivery status changed** and **Report status changed**
 
 A single rule can have more than one action. For example, you can send a webhook to your ERP and also email your operations team.
 
@@ -160,7 +162,7 @@ For the currently available public endpoints, see the [API reference](/reference
 ## Typical Examples
 
 - Send a webhook when a new invoice is received
-- Notify your team when a document delivery fails, optionally filtered by channel or failure category
+- Send a webhook when a document delivery fails, optionally filtered by channel or failure category
 - Forward incoming invoices with a specific label or from a specific supplier to an external accounting system
 - Email your operations team when a company verification finishes
 - Notify your team when a specific label is assigned to a document

@@ -1,0 +1,80 @@
+---
+title: Notifications
+description: Get an email when a delivery fails, a company needs verification or a webhook stops working, right away or in a regular summary.
+---
+
+Recommand can email you about problems in your team, so you don't have to look for them in Console. You choose the topics yourself, for each of your teams. **Everything is off until you turn it on.**
+
+Your choices apply only to you. Other members of the team make their own.
+
+## Choose what you hear about
+
+1. Open [Notifications](https://app.recommand.eu/settings/notifications) in the settings of Console.
+2. Check that you're in the right team. If you're a member of several teams, choose your topics in each of them.
+3. Tick a topic under **Right away**, in a [summary](#get-a-regular-summary), or both.
+
+The emails go to the address of your Recommand account.
+
+## Topics
+
+You only see the topics you have the [permission](/docs/permissions) for in that team. If you lose the permission, the emails stop.
+
+| Topic | You get an email when | Permission |
+| --- | --- | --- |
+| Delivery problems | A delivery of a document fails, or still has no outcome after 4 hours | Read documents |
+| Companies that need verification | The verification of a company is rejected, or a company isn't verified a day after it was added | Read companies |
+| Registration problems | A company or identifier can't be registered on Peppol, or a registration is removed because the organisation was deleted from its national register | Read identifiers |
+| Failing webhooks and email actions | An action of a [rule](/docs/rules) fails and isn't retried anymore | Read rules |
+| Document quota | Your team has used 80% or 100% of the monthly documents in its plan | Read billing |
+
+**Document quota** isn't available in a playground.
+
+## Several problems at once
+
+When many things go wrong together, you don't get an email for each of them. The first problem is emailed at once. What follows within 15 minutes is bundled into one email per topic, with a link to the full list.
+
+## Get a regular summary
+
+A summary is an email that bundles the topics you choose, every weekday or once a week. For each topic it shows how many notifications there were, the newest three, and in most cases a link to the rest.
+
+Choose **Add** under **Your summaries**, set when you want to receive it, and then tick it for the topics it should include. You can have up to 10 summaries in a team, each with its own schedule and topics. To see what one looks like, choose **Send me a test** in its menu.
+
+A topic can come right away and in a summary. You don't get a summary when there is nothing to report.
+
+## Notifications, document emails or rules
+
+Recommand can send three kinds of email about your team.
+
+| You want | Use |
+| --- | --- |
+| To know when something needs your attention | Notifications, on this page |
+| A copy of each document that is sent or received, for example in your accounting software | [Document emails](/docs/email-delivery-and-notifications#email-notifications), set up per company |
+| A message to any address or system when something happens, with your own conditions | A [rule](/docs/rules) with an email or webhook action |
+
+### Use a shared inbox
+
+Notifications go to members of the team, not to an address such as `finance@yourcompany.com`. For some of the topics, a [rule](/docs/rules) can do that instead:
+
+| Problem | Trigger | Condition | Action |
+| --- | --- | --- | --- |
+| A verification is rejected, or registering the company fails | **Company verification** | Verification status is **Rejected** or **Error** | Email or webhook |
+| A delivery fails after the document was sent | **Delivery status changed** | Delivery status is **Failed** | Webhook only |
+
+There is no trigger for the other problems on this page.
+
+## If you don't get an email
+
+Check these first:
+
+- **The topic is on for you, in this team.** A colleague's choice doesn't apply to you, and neither does your choice in another team.
+- **You have the permission for the topic**, listed under [Topics](#topics). Without it, you don't see the topic.
+- **It happened after you turned the topic on.** You don't hear about older problems.
+- **The topic isn't only in a summary.** Then it arrives with the next one.
+- **You got an email about the same topic in the last 15 minutes.** The next one follows when those 15 minutes are over.
+
+You also don't get an email when:
+
+- a document is refused while you send it. Console or the API response shows the error straight away
+- a document fails over Peppol, but your [email fallback](/docs/email-delivery-and-notifications#when-fallback-runs) takes over
+- a company isn't verified yet because Recommand is still reviewing it
+- the same rule action keeps failing. You hear about it once, and again only if it fails after it has worked in between
